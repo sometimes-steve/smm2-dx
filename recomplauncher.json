@@ -7,7 +7,7 @@
     {
       "id": "game",
       "label": "Your own Super Mario Maker 2 version 3.0.3: the NSP or XCI, or the folder it is unpacked into.",
-      "check": { "file": "main" },
+      "check": { "file": "exefs/main", "ids": ["01009B90006DC000"] },
       "formats": [
         { "type": "file", "extensions": ["nsp", "xci"] },
         { "type": "folder" }
@@ -24,7 +24,14 @@
       "id": "keys",
       "label": "Your Switch prod.keys",
       "role": "key",
-      "shared": "switch.prod-keys"
+      "formats": [{ "type": "file", "extensions": ["keys"] }]
+    },
+    {
+      "id": "firmware",
+      "label": "Your Switch firmware folder, if setup can't find one from an emulator.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "folder" }]
     }
   ],
   "start": {
@@ -32,7 +39,7 @@
   },
   "prepare": {
     "program": ["smm2-dx_data/smm2-dx-runtime.exe"],
-    "args": ["--prepare", "--game={input:game}", "--game={input:update}", "--keys={input:keys}"],
+    "args": ["--prepare", "--game={input:game}", "--game={input:update}", "--keys={input:keys}", "--firmware={input:firmware}"],
     "label": "Game files, fonts and the game code, from your own copy",
     "done": [
       "{install}/smm2-dx_data/extracted/exefs/main",
