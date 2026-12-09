@@ -1,45 +1,45 @@
 # TODO
 
 Ideas and planned work for smm2-dx. This is where they live: GitHub issues are for bugs and requests from other people. When an item is done, take it out
-of this file and describe it in `CHANGELOG.md`. Every item has an ID (`T-01`...). A new item gets the next number, and a number is never used twice, so
-`CHANGELOG.md` and commit messages can cite one (`T-12`) after the item has left this file. The items below keep the text they were first written with.
+of this file and describe it in `CHANGELOG.md`. Every item has an ID (`DX-01`...). A new item gets the next number, and a number is never used twice, so
+`CHANGELOG.md` and commit messages can cite one (`DX-12`) after the item has left this file. The items below keep the text they were first written with.
 
 ## Contents
 
-- T-01 Make OCW course loading reliable and responsive on Windows
-- T-02 Add a searchable personal course library with favorites and a play-later list
-- T-03 Add adjustable editor UI scaling and a compact layout on Windows
-- T-04 Allow independent controller confirm/cancel preferences for menus
-- T-05 Organize downloaded OCW courses into offline playlists
-- T-06 Get Nearby Play (local wireless play) working
-- T-07 Achievements in the menu, earned from clears and other stats
-- T-08 OCW community challenges, rankings, and tournaments
-- T-09 Nextendo Network online support
-- T-10 Stream mode: play random viewer-submitted playlists
-- T-11 Fast retry: skip the death animation and restart at once
-- T-12 Custom HUD: death counter, input display, timer and other stats in a level
-- T-13 No-Skip Endless Mode
-- T-14 In-Game Updating
-- T-15 Record course plays and replay them with the same inputs
-- T-16 Automatically back up saves and restore an earlier backup
-- T-17 Test controllers and adjust stick dead zones
-- T-18 Race a ghost of your personal best
-- T-19 Support controller rumble with adjustable intensity
-- T-20 Capture screenshots with course details
-- T-21 Add controller ordering and independent bindings for players 1–4
-- T-22 Handle controller reconnection and optional remembered player order
-- T-23 Add a frame-time graph and copyable performance report
-- T-24 Save and switch named mod profiles
-- T-25 Save course-search presets and exclude courses from roulette
-- T-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
-- T-27 Auto translate
-- T-28 On-screen controller button view (input display)
-- T-29 Colour swap characters
-- On hold: T-30 Restart from the checkpoint once acquired
+- DX-01 Make OCW course loading reliable and responsive on Windows
+- DX-02 Add a searchable personal course library with favorites and a play-later list
+- DX-03 Add adjustable editor UI scaling and a compact layout on Windows
+- DX-04 Allow independent controller confirm/cancel preferences for menus
+- DX-05 Organize downloaded OCW courses into offline playlists
+- DX-06 Get Nearby Play (local wireless play) working
+- DX-07 Achievements in the menu, earned from clears and other stats
+- DX-08 OCW community challenges, rankings, and tournaments
+- DX-09 Nextendo Network online support
+- DX-10 Stream mode: play random viewer-submitted playlists
+- DX-11 Fast retry: skip the death animation and restart at once
+- DX-12 Custom HUD: death counter, input display, timer and other stats in a level
+- DX-13 No-Skip Endless Mode
+- DX-14 In-Game Updating
+- DX-15 Record course plays and replay them with the same inputs
+- DX-16 Automatically back up saves and restore an earlier backup
+- DX-17 Test controllers and adjust stick dead zones
+- DX-18 Race a ghost of your personal best
+- DX-19 Support controller rumble with adjustable intensity
+- DX-20 Capture screenshots with course details
+- DX-21 Add controller ordering and independent bindings for players 1–4
+- DX-22 Handle controller reconnection and optional remembered player order
+- DX-23 Add a frame-time graph and copyable performance report
+- DX-24 Save and switch named mod profiles
+- DX-25 Save course-search presets and exclude courses from roulette
+- DX-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
+- DX-27 Auto translate
+- DX-28 On-screen controller button view (input display)
+- DX-29 Colour swap characters
+- On hold: DX-30 Restart from the checkpoint once acquired
 
 ## Ideas
 
-### T-01 Make OCW course loading reliable and responsive on Windows
+### DX-01 Make OCW course loading reliable and responsive on Windows
 
 *Labels: ocw, performance, roadmap. Opened 2026-11-09.*
 
@@ -120,7 +120,7 @@ The skips that needed the network took about 1 s less with it on (12.3 and 13.0 
 3. Look at the roughly 8 s of local time in a skip, which is most of what a player waits for.
 4. Read upstream #61.
 
-### T-02 Add a searchable personal course library with favorites and a play-later list
+### DX-02 Add a searchable personal course library with favorites and a play-later list
 
 *Labels: ocw, menu-ui, roadmap. Opened 2026-11-09.*
 
@@ -161,7 +161,7 @@ Saved search presets and local roulette exclusions are tracked in #54. Reuse sta
 
 An excluded course must remain available for deliberate library search/play; exclusion is not deletion, a dislike or a played-state change. Decide explicitly whether any library control also excludes the course from roulette. Do not duplicate preset/exclusion management when the library is implemented.
 
-### T-03 Add adjustable editor UI scaling and a compact layout on Windows
+### DX-03 Add adjustable editor UI scaling and a compact layout on Windows
 
 *Labels: menu-ui, editor, roadmap. Opened 2026-11-09.*
 
@@ -194,7 +194,7 @@ Inspired by the editor UI scaling request in [smm2recomp/smm2recomp#79](https://
 - [ ] The setting survives restart and can be reset to the default.
 - [ ] Courses saved with the feature retain standard SMM2 v3.0.3 data and require no special OCW handling.
 
-### T-04 Allow independent controller confirm/cancel preferences for menus
+### DX-04 Allow independent controller confirm/cancel preferences for menus
 
 *Labels: menu-ui, controller, roadmap. Opened 2026-11-09.*
 
@@ -246,7 +246,7 @@ Inspired by the menu A/B swap request in [smm2recomp/smm2recomp#84](https://gith
 
 Related: #48 (Controller order screen), #49 (disconnect/reconnect and remembered order), #40 (controller testing).
 
-### T-05 Organize downloaded OCW courses into offline playlists
+### DX-05 Organize downloaded OCW courses into offline playlists
 
 *Labels: ocw, roadmap. Opened 2026-11-09.*
 
@@ -281,7 +281,7 @@ Roadmap priority: **5 of 5**. Target Super Mario Maker 2 v3.0.3, Windows, and co
 
 Build on the searchable personal course library and share its storage/indexing design. Exporting or sharing course packs is outside the initial scope.
 
-### T-06 Get Nearby Play (local wireless play) working
+### DX-06 Get Nearby Play (local wireless play) working
 
 *Labels: none. Opened 2026-11-10.*
 
@@ -307,7 +307,7 @@ Network Play > **Nearby Play** (the game's local wireless play) opens, but it ca
 - Screenshot: Network Play > Nearby Play with "Create a Room" and "No rooms found." (the room list stays empty).
 - Whether it should be a setting that is on or off by default is open. Off by default would keep the app from listening on the network unless asked.
 
-### T-07 Achievements in the menu, earned from clears and other stats
+### DX-07 Achievements in the menu, earned from clears and other stats
 
 *Labels: ocw, menu-ui, roadmap. Opened 2026-11-10.*
 
@@ -346,7 +346,7 @@ The Online tab's "Your Profile" already reads the player's totals from OpenCours
 - [ ] A notice appears when one is earned, and it stays earned across restarts.
 - [ ] Nothing is sent anywhere and nothing personal goes into release zips.
 
-### T-08 OCW community challenges, rankings, and tournaments
+### DX-08 OCW community challenges, rankings, and tournaments
 
 *Labels: ocw, menu-ui. Opened 2026-11-10.*
 
@@ -372,7 +372,7 @@ Add community challenges and competitions to the OpenCourseWorld (OCW) experienc
 
 This is a **feature idea**, not a claim that OCW already provides a dedicated challenges API.
 
-### T-09 Nextendo Network online support
+### DX-09 Nextendo Network online support
 
 *Labels: reverse-engineering. Opened 2026-11-10.*
 
@@ -409,7 +409,7 @@ References:
 
 **Status:** Feature request / investigation; not yet confirmed feasible.
 
-### T-10 Stream mode: play random viewer-submitted playlists
+### DX-10 Stream mode: play random viewer-submitted playlists
 
 *Labels: ocw, menu-ui. Opened 2026-11-10.*
 
@@ -451,7 +451,7 @@ A **stream mode** for streamers with an active audience: viewers submit playlist
 
 **Status:** Feature proposal. First decide how viewers submit and whether OCW can share playlists. Related: #7 (offline playlists), #24 (solo random play).
 
-### T-11 Fast retry: skip the death animation and restart at once
+### DX-11 Fast retry: skip the death animation and restart at once
 
 *Labels: menu-ui. Opened 2026-11-11.*
 
@@ -478,7 +478,7 @@ A **Fast Retry** option: when you die, the game skips the death animation and th
 
 **Status:** Feature proposal. First find where the game runs the death sequence and the quickest way back into the level (see the open questions). Related: #24 (random play) and #7 (offline playlists), which both put the player into many courses in a row.
 
-### T-12 Custom HUD: death counter, input display, timer and other stats in a level
+### DX-12 Custom HUD: death counter, input display, timer and other stats in a level
 
 *Labels: menu-ui. Opened 2026-11-11.*
 
@@ -516,19 +516,19 @@ Each element can be turned on or off on its own, and moved and resized.
 
 **Status:** Feature proposal. First find where the game keeps deaths, the level timer and the level state, and decide which elements go in a first version (death counter, input display and timer). Related: #25 (Stats tab; its character and game style readings are reused here) and #27 (fast retry, which makes a death counter and attempt counter more useful).
 
-### T-13 No-Skip Endless Mode
+### DX-13 No-Skip Endless Mode
 
 *Labels: roadmap. Opened 2026-11-11.*
 
 An Endless Challenge mode where skipping courses is disabled.
 
-### T-14 In-Game Updating
+### DX-14 In-Game Updating
 
 *Labels: build-helper, roadmap. Opened 2026-11-11.*
 
 Update the game without leaving the app.
 
-### T-15 Record course plays and replay them with the same inputs
+### DX-15 Record course plays and replay them with the same inputs
 
 *Labels: menu-ui, controller, roadmap. Opened 2026-11-13.*
 
@@ -579,7 +579,7 @@ A later developer tool could replay a recording against another build and compar
 
 Related: #28 (input display and attempt/death stats), #27 (Fast Retry), #29 (Restart From Checkpoint).
 
-### T-16 Automatically back up saves and restore an earlier backup
+### DX-16 Automatically back up saves and restore an earlier backup
 
 *Labels: menu-ui, build-helper, editor, roadmap. Opened 2026-11-13.*
 
@@ -627,7 +627,7 @@ This is distinct from copying completed save files: ordinary backups cannot reco
 
 If feasible, use a separate recovery slot, preserve the player's normal saved course, show the recovered draft's identity/time and ask before restoring it. Recovery must not publish/upload a course or imply that its clear check remains valid. If safe draft capture is not established, document that limit and complete the saved-file backup scope independently.
 
-### T-17 Test controllers and adjust stick dead zones
+### DX-17 Test controllers and adjust stick dead zones
 
 *Labels: menu-ui, controller, roadmap, enhancement. Opened 2026-11-13.*
 
@@ -672,7 +672,7 @@ Related: #6 (menu confirm/cancel preferences), #28 (in-game input display).
 
 Use #48's selected player/controller context for live previews and tests. Keep per-device dead-zone settings distinct from per-player gameplay bindings, and document how they combine when controllers change slots. Validate multiple controllers with different mappings/dead zones and reconnect behavior from #49.
 
-### T-18 Race a ghost of your personal best
+### DX-18 Race a ghost of your personal best
 
 *Labels: menu-ui, roadmap. Opened 2026-11-13.*
 
@@ -717,7 +717,7 @@ Related: #38 (recording/replay), #28 (HUD and timer), #4 (personal course librar
 
 **Status:** Feature proposal dependent on recording/replay. First prove a non-interacting ghost can be rendered from a compatible local recording.
 
-### T-19 Support controller rumble with adjustable intensity
+### DX-19 Support controller rumble with adjustable intensity
 
 *Labels: menu-ui, controller, roadmap. Opened 2026-11-13.*
 
@@ -758,7 +758,7 @@ Related: #40 (controller testing and dead zones).
 
 **Status:** Feature proposal. First identify the vibration calls used by the game and validate a basic SDL rumble translation on Windows.
 
-### T-20 Capture screenshots with course details
+### DX-20 Capture screenshots with course details
 
 *Labels: menu-ui, roadmap. Opened 2026-11-13.*
 
@@ -802,7 +802,7 @@ Related: #4 (personal course library), #28 (custom HUD).
 
 **Status:** Feature proposal. First establish a reliable gameplay-frame capture path and identify where the current course's metadata can be read.
 
-### T-21 Add controller ordering and independent bindings for players 1–4
+### DX-21 Add controller ordering and independent bindings for players 1–4
 
 *Labels: menu-ui, controller, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -867,7 +867,7 @@ Reference: [upstream PR #102](https://github.com/smm2recomp/smm2recomp/pull/102)
 - [ ] Reordering controllers changes which physical device uses each player's bindings.
 - [ ] Keyboard-reserved player 1 and disconnected player slots behave correctly.
 
-### T-22 Handle controller reconnection and optional remembered player order
+### DX-22 Handle controller reconnection and optional remembered player order
 
 *Labels: menu-ui, controller, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -909,7 +909,7 @@ Record the chosen rules in the implementation/PR and user-facing setting text be
 
 Related: #48 (controller ordering), #40 (device diagnostics), #6 (menu mappings and prompts).
 
-### T-23 Add a frame-time graph and copyable performance report
+### DX-23 Add a frame-time graph and copyable performance report
 
 *Labels: menu-ui, performance, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -942,7 +942,7 @@ Related: #3 (course-loading responsiveness). Coordinate the shared report metada
 
 Runtime support export is tracked in #55. Share hardware/settings/mod metadata gathering and keep performance capture optional.
 
-### T-24 Save and switch named mod profiles
+### DX-24 Save and switch named mod profiles
 
 *Labels: menu-ui, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -974,7 +974,7 @@ DX already supports installed-mod toggles, conflict detection, load order and cr
 
 Related: #10 (completed Mods-page polish). This extends existing mod management rather than reopening that completed issue.
 
-### T-25 Save course-search presets and exclude courses from roulette
+### DX-25 Save course-search presets and exclude courses from roulette
 
 *Labels: ocw, menu-ui, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -1006,7 +1006,7 @@ The roulette search/direct navigation feature in #24 is shipped, and #45's zero-
 
 Related: #4 (personal course library), #24 (completed roulette/direct navigation), #45 (completed zero-second filter).
 
-### T-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
+### DX-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
 
 *Labels: menu-ui, editor, roadmap, enhancement. Opened 2026-11-21.*
 
@@ -1027,7 +1027,7 @@ Follow-up to #53, closed by [v0.7.6](https://github.com/sometimes-steve/smm2-dx/
 - `recomp/tools/test_text_utf.py` covers the conversion and limits; IME and rendering still need testing in the app.
 - Related: #44, #17.
 
-### T-27 Auto translate
+### DX-27 Auto translate
 
 *Labels: none. Opened 2026-11-23.*
 
@@ -1050,7 +1050,7 @@ A translation must never pass as what the maker wrote. Every translated piece of
 - Off by default or on; per-item switch or one global setting.
 - What leaves the player's PC: translating means sending text to a service, so this needs to be clear to the player.
 
-### T-28 On-screen controller button view (input display)
+### DX-28 On-screen controller button view (input display)
 
 *Labels: menu-ui, controller, enhancement. Opened 2026-11-24.*
 
@@ -1061,7 +1061,7 @@ Add an optional on-screen view that shows the controller buttons currently being
 - Useful for streaming, recording and sharing clears or deaths.
 - Choose a corner and a size so it stays clear of the course.
 
-### T-29 Colour swap characters
+### DX-29 Colour swap characters
 
 *Labels: enhancement. Opened 2026-11-28.*
 
@@ -1069,7 +1069,7 @@ Logged for later. Details to be filled in.
 
 ## On hold
 
-### T-30 Restart from the checkpoint once acquired
+### DX-30 Restart from the checkpoint once acquired
 
 *Labels: menu-ui, on hold. Opened 2026-11-11.*
 
