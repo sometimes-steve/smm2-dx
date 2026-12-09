@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.17 "Right Size" - 2026-12-09
+
+### Fixes
+
+- **The game heap is imported no larger than the graphics card allows (#65).** The game's 3.2 GB heap was handed to Vulkan as one allocation and one buffer, whatever the
+  card's limits (maxMemoryAllocationSize, maxBufferSize). On a card that allows 2 GB the game closed itself with a serious error (code -1073740791) about 13 seconds
+  in, at the first picture. The import is now held to what the card allows; shader memory reads past it give zero and vertex data there is copied, as they already did
+  where the import failed. I could not try this on the reporter's card: the new test only makes the game see a card with a smaller limit.
+
+### Support
+
+- **`recomp/tools/test_heap_limit.py`** starts the game seeing a card that allows 1 GB (`LARECOMP_VK_GMEM_LIMIT_MB=1024`) and checks the heap is imported at that size, the
+  game reaches Course World and draws.
+
 ## 0.7.16 "Unique Rows" - 2026-12-09
 
 ### Menu

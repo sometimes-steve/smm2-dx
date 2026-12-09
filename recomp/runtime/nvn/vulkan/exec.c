@@ -2154,7 +2154,14 @@ static VkDeviceMemory gmem_mem;
 static uint64_t gmem_size;
 static VkDeviceAddress gmem_addr;  // (g_vk.bda) the import's device address
 
+static uint64_t gmem_direct_limit(void);
+
+// The heap is imported as ONE allocation and ONE buffer, so it can be no larger than the device's maxMemoryAllocationSize and
+// maxBufferSize (Vulkan's valid usage; a device that reports 2 GB, issue #65, took the import of the 3.2 GB heap and then died
+// with a fail-fast at the first draw). Past that the shaders' bounds check (gmem_desc: size) answers zero, as for an import
+// that failed, and vertex / index data there is copied (guest_direct).
 static bool gmem_import(uint64_t size) {
+    if (size > gmem_direct_limit()) size = gmem_direct_limit();
     PFN_vkGetMemoryHostPointerPropertiesEXT props =
         (PFN_vkGetMemoryHostPointerPropertiesEXT)vkGetDeviceProcAddr(g_vk.dev, "vkGetMemoryHostPointerPropertiesEXT");
     VkMemoryHostPointerPropertiesEXT mp = {.sType = VK_STRUCTURE_TYPE_MEMORY_HOST_POINTER_PROPERTIES_EXT};
@@ -2213,6 +2220,8 @@ static uint64_t gmem_direct_limit(void) {
     lim = HEAP_MAX;
     if (p11.maxMemoryAllocationSize && p11.maxMemoryAllocationSize < lim) lim = p11.maxMemoryAllocationSize;
     if (p13.maxBufferSize && p13.maxBufferSize < lim) lim = p13.maxBufferSize;
+    if (getenv("LARECOMP_VK_GMEM_LIMIT_MB") && atoll(getenv("LARECOMP_VK_GMEM_LIMIT_MB")) > 0 && (uint64_t)atoll(getenv("LARECOMP_VK_GMEM_LIMIT_MB")) << 20 < lim)
+        lim = (uint64_t)atoll(getenv("LARECOMP_VK_GMEM_LIMIT_MB")) << 20;  // (tests: a device that allows less, tools/test_heap_limit.py)
     lim &= ~0xFFFFFull;  // (1 MB steps: a multiple of the host pointer import alignment)
     LOG("[vk] vertex / index data read in place up to %llu MB into the heap (allocation %llu MB, buffer %llu MB)\n", (unsigned long long)(lim >> 20),
         (unsigned long long)(p11.maxMemoryAllocationSize >> 20), (unsigned long long)(p13.maxBufferSize >> 20));
@@ -2224,6 +2233,7 @@ static VkDescriptorBufferInfo gmem_info(void) {
     if (off < 0) off = getenv("LARECOMP_VK_NO_GMEM") != NULL || !g_vk.host_import || maxwell_glsl_gmap_gfx;
     uint64_t want = (kernel_heap_size() + 0xFFFF) & ~0xFFFFull;
     if (want > HEAP_MAX) want = HEAP_MAX;
+    if (want > gmem_direct_limit()) want = gmem_direct_limit();  // (what the device can import: gmem_import)
     if (!off && want > gmem_size && !gmem_import(want)) {
         LOG("[vk] guest heap import failed (%llu MB): shader global memory reads return zero\n", (unsigned long long)(want >> 20));
         off = 1;
