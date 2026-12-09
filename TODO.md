@@ -1,44 +1,44 @@
 # TODO
 
-Ideas and planned work for smm2-dx. These used to be GitHub issues (the numbers in brackets); they moved here on 2026-12-09 so the issue list only
-holds bugs and work that is under way. Each item keeps its original text. When an item is taken up it can become an issue again.
+Ideas and planned work for smm2-dx. This is where they live: GitHub issues are for bugs and requests from other people. When an item is done, take it out
+of this file and describe it in `CHANGELOG.md`. The items below keep the text they were first written with.
 
 ## Contents
 
-- Make OCW course loading reliable and responsive on Windows (was #3)
-- Add a searchable personal course library with favorites and a play-later list (was #4)
-- Add adjustable editor UI scaling and a compact layout on Windows (was #5)
-- Allow independent controller confirm/cancel preferences for menus (was #6)
-- Organize downloaded OCW courses into offline playlists (was #7)
-- Get Nearby Play (local wireless play) working (was #16)
-- Achievements in the menu, earned from clears and other stats (was #18)
-- OCW community challenges, rankings, and tournaments (was #21)
-- Nextendo Network online support (was #22)
-- Stream mode: play random viewer-submitted playlists (was #26)
-- Fast retry: skip the death animation and restart at once (was #27)
-- Custom HUD: death counter, input display, timer and other stats in a level (was #28)
-- No-Skip Endless Mode (was #31)
-- In-Game Updating (was #36)
-- Record course plays and replay them with the same inputs (was #38)
-- Automatically back up saves and restore an earlier backup (was #39)
-- Test controllers and adjust stick dead zones (was #40)
-- Race a ghost of your personal best (was #41)
-- Support controller rumble with adjustable intensity (was #42)
-- Capture screenshots with course details (was #43)
-- Add controller ordering and independent bindings for players 1–4 (was #48)
-- Handle controller reconnection and optional remembered player order (was #49)
-- Add a frame-time graph and copyable performance report (was #50)
-- Save and switch named mod profiles (was #52)
-- Save course-search presets and exclude courses from roulette (was #54)
-- IME composition and non-ASCII input in text prompts and the on-screen keyboard (was #57)
-- Auto translate (was #58)
-- On-screen controller button view (input display) (was #61)
-- Colour swap characters (was #63)
-- On hold: Restart from the checkpoint once acquired (was #29)
+- Make OCW course loading reliable and responsive on Windows
+- Add a searchable personal course library with favorites and a play-later list
+- Add adjustable editor UI scaling and a compact layout on Windows
+- Allow independent controller confirm/cancel preferences for menus
+- Organize downloaded OCW courses into offline playlists
+- Get Nearby Play (local wireless play) working
+- Achievements in the menu, earned from clears and other stats
+- OCW community challenges, rankings, and tournaments
+- Nextendo Network online support
+- Stream mode: play random viewer-submitted playlists
+- Fast retry: skip the death animation and restart at once
+- Custom HUD: death counter, input display, timer and other stats in a level
+- No-Skip Endless Mode
+- In-Game Updating
+- Record course plays and replay them with the same inputs
+- Automatically back up saves and restore an earlier backup
+- Test controllers and adjust stick dead zones
+- Race a ghost of your personal best
+- Support controller rumble with adjustable intensity
+- Capture screenshots with course details
+- Add controller ordering and independent bindings for players 1–4
+- Handle controller reconnection and optional remembered player order
+- Add a frame-time graph and copyable performance report
+- Save and switch named mod profiles
+- Save course-search presets and exclude courses from roulette
+- IME composition and non-ASCII input in text prompts and the on-screen keyboard
+- Auto translate
+- On-screen controller button view (input display)
+- Colour swap characters
+- On hold: Restart from the checkpoint once acquired
 
 ## Ideas
 
-### Make OCW course loading reliable and responsive on Windows (was #3)
+### Make OCW course loading reliable and responsive on Windows
 
 *Labels: ocw, performance, roadmap. Opened 2026-11-09.*
 
@@ -119,7 +119,7 @@ The skips that needed the network took about 1 s less with it on (12.3 and 13.0 
 3. Look at the roughly 8 s of local time in a skip, which is most of what a player waits for.
 4. Read upstream #61.
 
-### Add a searchable personal course library with favorites and a play-later list (was #4)
+### Add a searchable personal course library with favorites and a play-later list
 
 *Labels: ocw, menu-ui, roadmap. Opened 2026-11-09.*
 
@@ -160,7 +160,7 @@ Saved search presets and local roulette exclusions are tracked in #54. Reuse sta
 
 An excluded course must remain available for deliberate library search/play; exclusion is not deletion, a dislike or a played-state change. Decide explicitly whether any library control also excludes the course from roulette. Do not duplicate preset/exclusion management when the library is implemented.
 
-### Add adjustable editor UI scaling and a compact layout on Windows (was #5)
+### Add adjustable editor UI scaling and a compact layout on Windows
 
 *Labels: menu-ui, editor, roadmap. Opened 2026-11-09.*
 
@@ -193,7 +193,7 @@ Inspired by the editor UI scaling request in [smm2recomp/smm2recomp#79](https://
 - [ ] The setting survives restart and can be reset to the default.
 - [ ] Courses saved with the feature retain standard SMM2 v3.0.3 data and require no special OCW handling.
 
-### Allow independent controller confirm/cancel preferences for menus (was #6)
+### Allow independent controller confirm/cancel preferences for menus
 
 *Labels: menu-ui, controller, roadmap. Opened 2026-11-09.*
 
@@ -245,7 +245,7 @@ Inspired by the menu A/B swap request in [smm2recomp/smm2recomp#84](https://gith
 
 Related: #48 (Controller order screen), #49 (disconnect/reconnect and remembered order), #40 (controller testing).
 
-### Organize downloaded OCW courses into offline playlists (was #7)
+### Organize downloaded OCW courses into offline playlists
 
 *Labels: ocw, roadmap. Opened 2026-11-09.*
 
@@ -280,7 +280,7 @@ Roadmap priority: **5 of 5**. Target Super Mario Maker 2 v3.0.3, Windows, and co
 
 Build on the searchable personal course library and share its storage/indexing design. Exporting or sharing course packs is outside the initial scope.
 
-### Get Nearby Play (local wireless play) working (was #16)
+### Get Nearby Play (local wireless play) working
 
 *Labels: none. Opened 2026-11-10.*
 
@@ -306,7 +306,7 @@ Network Play > **Nearby Play** (the game's local wireless play) opens, but it ca
 - Screenshot: Network Play > Nearby Play with "Create a Room" and "No rooms found." (the room list stays empty).
 - Whether it should be a setting that is on or off by default is open. Off by default would keep the app from listening on the network unless asked.
 
-### Achievements in the menu, earned from clears and other stats (was #18)
+### Achievements in the menu, earned from clears and other stats
 
 *Labels: ocw, menu-ui, roadmap. Opened 2026-11-10.*
 
@@ -345,7 +345,7 @@ The Online tab's "Your Profile" already reads the player's totals from OpenCours
 - [ ] A notice appears when one is earned, and it stays earned across restarts.
 - [ ] Nothing is sent anywhere and nothing personal goes into release zips.
 
-### OCW community challenges, rankings, and tournaments (was #21)
+### OCW community challenges, rankings, and tournaments
 
 *Labels: ocw, menu-ui. Opened 2026-11-10.*
 
@@ -371,7 +371,7 @@ Add community challenges and competitions to the OpenCourseWorld (OCW) experienc
 
 This is a **feature idea**, not a claim that OCW already provides a dedicated challenges API.
 
-### Nextendo Network online support (was #22)
+### Nextendo Network online support
 
 *Labels: reverse-engineering. Opened 2026-11-10.*
 
@@ -408,7 +408,7 @@ References:
 
 **Status:** Feature request / investigation; not yet confirmed feasible.
 
-### Stream mode: play random viewer-submitted playlists (was #26)
+### Stream mode: play random viewer-submitted playlists
 
 *Labels: ocw, menu-ui. Opened 2026-11-10.*
 
@@ -450,7 +450,7 @@ A **stream mode** for streamers with an active audience: viewers submit playlist
 
 **Status:** Feature proposal. First decide how viewers submit and whether OCW can share playlists. Related: #7 (offline playlists), #24 (solo random play).
 
-### Fast retry: skip the death animation and restart at once (was #27)
+### Fast retry: skip the death animation and restart at once
 
 *Labels: menu-ui. Opened 2026-11-11.*
 
@@ -477,7 +477,7 @@ A **Fast Retry** option: when you die, the game skips the death animation and th
 
 **Status:** Feature proposal. First find where the game runs the death sequence and the quickest way back into the level (see the open questions). Related: #24 (random play) and #7 (offline playlists), which both put the player into many courses in a row.
 
-### Custom HUD: death counter, input display, timer and other stats in a level (was #28)
+### Custom HUD: death counter, input display, timer and other stats in a level
 
 *Labels: menu-ui. Opened 2026-11-11.*
 
@@ -515,19 +515,19 @@ Each element can be turned on or off on its own, and moved and resized.
 
 **Status:** Feature proposal. First find where the game keeps deaths, the level timer and the level state, and decide which elements go in a first version (death counter, input display and timer). Related: #25 (Stats tab; its character and game style readings are reused here) and #27 (fast retry, which makes a death counter and attempt counter more useful).
 
-### No-Skip Endless Mode (was #31)
+### No-Skip Endless Mode
 
 *Labels: roadmap. Opened 2026-11-11.*
 
 An Endless Challenge mode where skipping courses is disabled.
 
-### In-Game Updating (was #36)
+### In-Game Updating
 
 *Labels: build-helper, roadmap. Opened 2026-11-11.*
 
 Update the game without leaving the app.
 
-### Record course plays and replay them with the same inputs (was #38)
+### Record course plays and replay them with the same inputs
 
 *Labels: menu-ui, controller, roadmap. Opened 2026-11-13.*
 
@@ -578,7 +578,7 @@ A later developer tool could replay a recording against another build and compar
 
 Related: #28 (input display and attempt/death stats), #27 (Fast Retry), #29 (Restart From Checkpoint).
 
-### Automatically back up saves and restore an earlier backup (was #39)
+### Automatically back up saves and restore an earlier backup
 
 *Labels: menu-ui, build-helper, editor, roadmap. Opened 2026-11-13.*
 
@@ -626,7 +626,7 @@ This is distinct from copying completed save files: ordinary backups cannot reco
 
 If feasible, use a separate recovery slot, preserve the player's normal saved course, show the recovered draft's identity/time and ask before restoring it. Recovery must not publish/upload a course or imply that its clear check remains valid. If safe draft capture is not established, document that limit and complete the saved-file backup scope independently.
 
-### Test controllers and adjust stick dead zones (was #40)
+### Test controllers and adjust stick dead zones
 
 *Labels: menu-ui, controller, roadmap, enhancement. Opened 2026-11-13.*
 
@@ -671,7 +671,7 @@ Related: #6 (menu confirm/cancel preferences), #28 (in-game input display).
 
 Use #48's selected player/controller context for live previews and tests. Keep per-device dead-zone settings distinct from per-player gameplay bindings, and document how they combine when controllers change slots. Validate multiple controllers with different mappings/dead zones and reconnect behavior from #49.
 
-### Race a ghost of your personal best (was #41)
+### Race a ghost of your personal best
 
 *Labels: menu-ui, roadmap. Opened 2026-11-13.*
 
@@ -716,7 +716,7 @@ Related: #38 (recording/replay), #28 (HUD and timer), #4 (personal course librar
 
 **Status:** Feature proposal dependent on recording/replay. First prove a non-interacting ghost can be rendered from a compatible local recording.
 
-### Support controller rumble with adjustable intensity (was #42)
+### Support controller rumble with adjustable intensity
 
 *Labels: menu-ui, controller, roadmap. Opened 2026-11-13.*
 
@@ -757,7 +757,7 @@ Related: #40 (controller testing and dead zones).
 
 **Status:** Feature proposal. First identify the vibration calls used by the game and validate a basic SDL rumble translation on Windows.
 
-### Capture screenshots with course details (was #43)
+### Capture screenshots with course details
 
 *Labels: menu-ui, roadmap. Opened 2026-11-13.*
 
@@ -801,7 +801,7 @@ Related: #4 (personal course library), #28 (custom HUD).
 
 **Status:** Feature proposal. First establish a reliable gameplay-frame capture path and identify where the current course's metadata can be read.
 
-### Add controller ordering and independent bindings for players 1–4 (was #48)
+### Add controller ordering and independent bindings for players 1–4
 
 *Labels: menu-ui, controller, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -866,7 +866,7 @@ Reference: [upstream PR #102](https://github.com/smm2recomp/smm2recomp/pull/102)
 - [ ] Reordering controllers changes which physical device uses each player's bindings.
 - [ ] Keyboard-reserved player 1 and disconnected player slots behave correctly.
 
-### Handle controller reconnection and optional remembered player order (was #49)
+### Handle controller reconnection and optional remembered player order
 
 *Labels: menu-ui, controller, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -908,7 +908,7 @@ Record the chosen rules in the implementation/PR and user-facing setting text be
 
 Related: #48 (controller ordering), #40 (device diagnostics), #6 (menu mappings and prompts).
 
-### Add a frame-time graph and copyable performance report (was #50)
+### Add a frame-time graph and copyable performance report
 
 *Labels: menu-ui, performance, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -941,7 +941,7 @@ Related: #3 (course-loading responsiveness). Coordinate the shared report metada
 
 Runtime support export is tracked in #55. Share hardware/settings/mod metadata gathering and keep performance capture optional.
 
-### Save and switch named mod profiles (was #52)
+### Save and switch named mod profiles
 
 *Labels: menu-ui, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -973,7 +973,7 @@ DX already supports installed-mod toggles, conflict detection, load order and cr
 
 Related: #10 (completed Mods-page polish). This extends existing mod management rather than reopening that completed issue.
 
-### Save course-search presets and exclude courses from roulette (was #54)
+### Save course-search presets and exclude courses from roulette
 
 *Labels: ocw, menu-ui, roadmap, enhancement. Opened 2026-11-16.*
 
@@ -1005,7 +1005,7 @@ The roulette search/direct navigation feature in #24 is shipped, and #45's zero-
 
 Related: #4 (personal course library), #24 (completed roulette/direct navigation), #45 (completed zero-second filter).
 
-### IME composition and non-ASCII input in text prompts and the on-screen keyboard (was #57)
+### IME composition and non-ASCII input in text prompts and the on-screen keyboard
 
 *Labels: menu-ui, editor, roadmap, enhancement. Opened 2026-11-21.*
 
@@ -1026,7 +1026,7 @@ Follow-up to #53, closed by [v0.7.6](https://github.com/sometimes-steve/smm2-dx/
 - `recomp/tools/test_text_utf.py` covers the conversion and limits; IME and rendering still need testing in the app.
 - Related: #44, #17.
 
-### Auto translate (was #58)
+### Auto translate
 
 *Labels: none. Opened 2026-11-23.*
 
@@ -1049,7 +1049,7 @@ A translation must never pass as what the maker wrote. Every translated piece of
 - Off by default or on; per-item switch or one global setting.
 - What leaves the player's PC: translating means sending text to a service, so this needs to be clear to the player.
 
-### On-screen controller button view (input display) (was #61)
+### On-screen controller button view (input display)
 
 *Labels: menu-ui, controller, enhancement. Opened 2026-11-24.*
 
@@ -1060,7 +1060,7 @@ Add an optional on-screen view that shows the controller buttons currently being
 - Useful for streaming, recording and sharing clears or deaths.
 - Choose a corner and a size so it stays clear of the course.
 
-### Colour swap characters (was #63)
+### Colour swap characters
 
 *Labels: enhancement. Opened 2026-11-28.*
 
@@ -1068,7 +1068,7 @@ Logged for later. Details to be filled in.
 
 ## On hold
 
-### Restart from the checkpoint once acquired (was #29)
+### Restart from the checkpoint once acquired
 
 *Labels: menu-ui, on hold. Opened 2026-11-11.*
 
