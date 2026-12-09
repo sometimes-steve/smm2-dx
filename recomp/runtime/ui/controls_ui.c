@@ -197,7 +197,10 @@ void controls_bindings_rows(void) {
             ImVec2 iuv0, iuv1;
             if (!waiting && dev == BIND_DEV_PAD && pad_icon_host(fam, g_bind_pad[slot], &itex, &iuv0, &iuv1))
                 opt_next_value_icon(itex, iuv0, iuv1);
-            if (opt_action(bind_input_name(slot), val, how, false)) {
+            igPushID_Int(dev);  // (the controller's and the keyboard's rows share their labels: A, B, X...)
+            bool hit = opt_action(bind_input_name(slot), val, how, false);
+            igPopID();
+            if (hit) {
                 if (waiting) bind_capture_cancel();
                 else bind_capture_begin(dev, slot);
             }

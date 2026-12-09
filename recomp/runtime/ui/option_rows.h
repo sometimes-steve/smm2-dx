@@ -13,6 +13,8 @@
 #include "ig.h"
 
 void opt_begin(const char *id, float scale);
+// the end of a menu frame, before igRender: the test hook of LARECOMP_ID_TEST (logs "[ui] id conflict", see tools/test_controls_ids.py)
+void opt_idtest_frame_end(void);
 void opt_section(const char *title);
 // a section with a link button at the right end of its heading (an arrow out of a box): true when it is clicked; tip says where it goes
 bool opt_section_link(const char *title, const char *tip);

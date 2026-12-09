@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.16 "Unique Rows" - 2026-12-09
+
+### Menu
+
+- **No more "conflicting ID" box on the Controls page (#62).** The controller's and the keyboard's binding rows share their names (A, B, X...), so Dear ImGui
+  found two rows with one ID and showed its red "2 visible items with conflicting ID" message when the pointer was over one. Each device's rows now have their
+  own ID.
+
+### Support
+
+- **`recomp/tools/test_controls_ids.py`** opens the menu on the Controls page through the autoplay driver and fails if two rows share an ID. It uses a new test
+  hook, `LARECOMP_ID_TEST=1`, which logs every repeat as `[ui] id conflict`. The game also logs when `LARECOMP_MENU_AT` opens the menu.
+
 ## 0.7.15 "Quick Keys" - 2026-12-03
 
 ### Menu

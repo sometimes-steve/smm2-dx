@@ -81,6 +81,7 @@ bool menu_is_open(void) { return atomic_load(&g_open); }
 static void set_open(bool open);
 static void restart_notice_flush(void);  // (below the notice)
 void menu_test_open(void) {
+    LOG("[menu] opened by LARECOMP_MENU_AT\n");
     set_open(true);
     if (getenv("LARECOMP_MENU_TAB")) { extern int g_tab_request_ext; g_tab_request_ext = atoi(getenv("LARECOMP_MENU_TAB")); }
 }
@@ -2846,6 +2847,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
     }
 
     if (kbd) keyboard_draw(io, scale);
+    if (open) opt_idtest_frame_end();
     igRender();
     g_drew = true;
     g_text_busy = open && ui_text_busy();

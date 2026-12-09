@@ -11,6 +11,8 @@
 
 #include "option_rows.h"
 const char *menu_clipboard(void);  // (menu.mm: the system clipboard's text)
+void rt_log(const char *fmt, ...);  // runtime/rt.h LOG
+#define LOG(...) rt_log(__VA_ARGS__)
 #include "osk.h"
 #include "theme_draw.h"
 
@@ -30,6 +32,58 @@ float menu_row_round(void);   // the theme's row corner radius / outline width (
 float menu_row_border(void);
 float menu_row_notch(void);   // > 0: the NES theme (stepped pixel corners, pointer, pixel arrows) instead of rounded rows
 #define kGold menu_accent(255)
+// Test hooks (LARECOMP_ID_TEST=1, tools/test_controls_ids.py; issue #62): every row's ImGui ID is noted as it is drawn, and at the frame's end
+// a repeat is logged ("[ui] id conflict"), whether the rows are on screen or not; the mouse is also taken over one visible row after another,
+// so ImGui's own check (two items under the pointer with one ID: the red "conflicting ID" box) is logged too.
+#define IDT_CAP 512
+static struct { ImGuiID id; char label[48]; ImVec2 mid; bool vis; } g_idt[IDT_CAP];
+static int g_idt_n;
+static bool idtest_on(void) {
+    static int on = -1;
+    if (on < 0) on = getenv("LARECOMP_ID_TEST") != NULL;
+    return on;
+}
+static void idtest_note(const char *label) {
+    if (g_idt_n >= IDT_CAP) return;
+    ImVec2 a, b;
+    igGetItemRectMin(&a);
+    igGetItemRectMax(&b);
+    g_idt[g_idt_n].id = igGetItemID();
+    snprintf(g_idt[g_idt_n].label, sizeof g_idt[g_idt_n].label, "%s", label);
+    g_idt[g_idt_n].mid = IM_VEC2((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f);
+    g_idt[g_idt_n].vis = igIsItemVisible();
+    g_idt_n++;
+}
+void opt_idtest_frame_end(void) {
+    if (!idtest_on()) return;
+    static int frame, last_n;
+    frame++;
+    for (int i = 0; i < g_idt_n; i++)
+        for (int j = 0; j < i; j++)
+            if (g_idt[i].id == g_idt[j].id) {
+                static ImGuiID reported[32];
+                static int nrep;
+                int k = 0;
+                while (k < nrep && reported[k] != g_idt[i].id) k++;
+                if (k == nrep && nrep < 32) reported[nrep++] = g_idt[i].id, LOG("[ui] id conflict: \"%s\" is drawn twice with ID %08x\n", g_idt[i].label, g_idt[i].id);
+                break;
+            }
+    ImGuiContext *g = igGetCurrentContext();
+    if (g->HoveredIdPreviousFrameItemCount > 1)
+        LOG("[ui] id conflict: %d items under the pointer share ID %08x (ImGui's own check)\n", g->HoveredIdPreviousFrameItemCount, g->HoveredIdPreviousFrame);
+    if (g_idt_n != last_n && g_idt_n) LOG("[ui] id test: %d rows on the page\n", g_idt_n), last_n = g_idt_n;
+    int vis = 0, pick = -1;  // (the pointer goes to the next visible row each 3 frames: a frame to arrive, one for ImGui to count)
+    for (int i = 0; i < g_idt_n; i++) vis += g_idt[i].vis;
+    if (vis && frame % 3 == 0) {
+        int want = (frame / 3) % vis;
+        for (int i = 0, v = 0; i < g_idt_n && pick < 0; i++)
+            if (g_idt[i].vis && v++ == want) pick = i;
+        ImGuiIO_AddMouseSourceEvent(igGetIO(), ImGuiMouseSource_Mouse);
+        ImGuiIO_AddMousePosEvent(igGetIO(), g_idt[pick].mid.x, g_idt[pick].mid.y);
+    }
+    g_idt_n = 0;
+}
+
 static bool g_next_disabled;
 static struct { uint64_t tex; ImVec2 uv0, uv1; } g_value_icon;  // opt_next_value_icon
 void opt_next_value_icon(uint64_t tex, ImVec2 uv0, ImVec2 uv1) { g_value_icon.tex = tex, g_value_icon.uv0 = uv0, g_value_icon.uv1 = uv1; }
@@ -318,6 +372,7 @@ static int row(const char *label, const char *value, bool changed, const char *d
     }
     igPushStyleColor_Vec4(ImGuiCol_NavCursor, IM_VEC4(0, 0, 0, 0));  // (the row's own border shows the selection)
     bool clicked = igInvisibleButton("##row", IM_VEC2(w, h), ImGuiButtonFlags_EnableNav);
+    if (idtest_on()) idtest_note(label);
     igPopStyleColor(1);
     if (g_restore_row && igGetItemID() == g_restore_row) {  // (the menu opened again: the row the cursor was on)
         g_restore_row = 0, g_cursor_restored = true;
