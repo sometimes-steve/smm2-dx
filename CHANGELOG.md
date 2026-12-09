@@ -445,7 +445,7 @@
 
 ## 0.5.5 "Play time" - 2026-11-09
 
-- **How long you have played, kept on this device only.** The Online tab has a **Play Time** section with **This Session** and
+- **How long you have played, kept on this device only (#15).** The Online tab has a **Play Time** section with **This Session** and
   **All Time**, and the menu shows the all-time total at the bottom right (`Played  3 h 12 min`) on every page. Time counts while
   the game is running, its window has the focus and is not minimized, and the menu, the keyboard box and the loading screen
   are not up. There is one total for the install, in `playtime.txt` in the data folder (written every minute and when the app
@@ -584,7 +584,7 @@
 
 ### Menu
 
-- **Changed settings are marked, and can be reset.** A setting that differs from its default shows a small dot before its name.
+- **Changed settings are marked, and can be reset (#8).** A setting that differs from its default shows a small dot before its name.
   Right-click it (X on a controller) to put just that one back, or use **Reset Page to Defaults** at the bottom of each settings
   page (it asks once more before it does anything).
 - **Rebuild Game Code** (General > Game): deletes the compiled game code and its build cache, restarts, and the setup screen
@@ -606,7 +606,7 @@
 
 ### Mii
 
-- **Your OCW Mii shows from the very first start.** Before the game boots, the setup asks OpenCourse World whose account your
+- **Your OCW Mii shows from the very first start (#2).** Before the game boots, the setup asks OpenCourse World whose account your
   config belongs to (the token alone is enough: nothing to type) and remembers the maker code in `ocw-maker.txt`, so the Mii the
   game asks for at boot is already yours. Until now that was only known from the second start. A small lookup tool
   (`tools/games/smm2/ocw_identity.py`) does it with a few more Python packages in the bundled Python (about 21 MB; hashes in
@@ -626,7 +626,7 @@
 
 ### Mii
 
-- **Your Mii on OCW is the default.** Without a `mii.charinfo` file, the game's Mii list holds the Mii you set on OpenCourse World, not a
+- **Your Mii on OCW is the default (#1).** Without a `mii.charinfo` file, the game's Mii list holds the Mii you set on OpenCourse World, not a
   built-in one. Whose it is is learned from the game: the first profile it fetches in a session is yours, remembered in
   `ocw-maker.txt` (with a fingerprint of your account, never the token; delete the file to forget it). Until it is known, the
   default Mii is shown.
