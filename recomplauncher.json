@@ -6,9 +6,10 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your own Super Mario Maker 2 version 3.0.3: the NSP or XCI, or the folder it is unpacked into.",
-      "check": { "file": "exefs/main", "ids": ["01009B90006DC000"] },
+      "label": "Your own Super Mario Maker 2 version 3.0.3: a .nup with the 3.0.3 update in it, the NSP or XCI, or the folder it is unpacked into.",
+      "check": { "file": "exefs/main", "ids": ["01009B90006DC000"], "nup_build_id": "c2dc405ac414c37c8b1c50219c7a0f0c" },
       "formats": [
+        { "type": "file", "extensions": ["nup"] },
         { "type": "file", "extensions": ["nsp", "xci"] },
         { "type": "folder" }
       ]
