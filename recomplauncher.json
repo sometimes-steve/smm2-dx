@@ -7,7 +7,7 @@
     {
       "id": "game",
       "label": "Your own Super Mario Maker 2 version 3.0.3: the NSP or XCI, or the folder it is unpacked into.",
-      "check": { "file": "exefs/main", "ids": ["01009B90006DC000"] },
+      "check": { "file": "exefs/main", "ids": ["01009B90006DC000", "01009B90006DC800"] },
       "formats": [
         { "type": "file", "extensions": ["nsp", "xci"] },
         { "type": "folder" }
