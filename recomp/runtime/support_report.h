@@ -18,3 +18,9 @@ bool support_last_run_failed(void);
 // At the start, before the last session's log is moved aside (runtime/platform/windows.c): if it ended on a fatal error, a copy is
 // kept as crash-<date>.log in the log folder (the newest five), so it outlives the three sessions the log rotation keeps.
 void support_crash_keep(const char *log, const char *dir);
+
+// The performance report (dx-23): the statistics of the last benchmark (or of the last minute of play), the PC, the settings and the mods, with
+// hints from the numbers. Same redaction as the support report.
+char *perf_report_build(const char *version);
+bool perf_report_copy(const char *version, char *msg, size_t cap);
+bool perf_report_export(const char *version, char *path, size_t path_cap, char *msg, size_t cap);

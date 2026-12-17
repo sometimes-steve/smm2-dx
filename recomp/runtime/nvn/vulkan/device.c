@@ -1104,3 +1104,16 @@ int ui_run(void) {
         atomic_store(&g_display_hz, framegen_display_hz(window));  // (SDL's display state: read on this thread)
     }
 }
+
+// The graphics driver, for the performance report (runtime/support_report.c): vendor, version as the driver numbers it, and the raw value
+const char *vk_driver_text(void) {
+    static char t[200];
+    uint32_t v = g_vk.props.driverVersion, id = g_vk.props.vendorID;
+    if (id == 0x10DE) snprintf(t, sizeof t, "NVIDIA %u.%u.%u.%u (raw 0x%08x)", v >> 22, (v >> 14) & 0xff, (v >> 6) & 0xff, v & 0x3f, v);
+    else {
+        char vendor[40];
+        snprintf(vendor, sizeof vendor, id == 0x1002 ? "AMD" : id == 0x8086 ? "Intel" : "vendor 0x%04x", id);
+        snprintf(t, sizeof t, "%s, version as a Vulkan number %u.%u.%u (raw 0x%08x)", vendor, v >> 22, (v >> 12) & 0x3ff, v & 0xfff, v);
+    }
+    return t;
+}

@@ -25,6 +25,8 @@
 #include "hud_icons.h"
 #include "pad_icons.h"
 #include "cards.h"
+#include "debug_rows.h"
+#include "../perf.h"
 #include "webview.h"
 #include "../support_report.h"
 #include "../text_utf.h"
@@ -346,6 +348,22 @@ bool menu_handle_event(const SDL_Event *e) {
 void menu_apply_window_requests(void *win) {
     SDL_Window *w = (SDL_Window *)win;
     g_pixel_density = SDL_GetWindowPixelDensity(w);
+    {   // (test, tools/test_benchmark.py) LARECOMP_BENCH_START=<seconds>: a benchmark that long starts 15 s in; when it ends its report is saved and logged
+        extern const char *menu_app_version(void);
+        static double start_s = -1;
+        if (start_s < 0) start_s = getenv("LARECOMP_BENCH_START") ? atof(getenv("LARECOMP_BENCH_START")) : 0;
+        static bool started;
+        if (start_s > 0 && !started && SDL_GetTicks() > 15000) started = true, perf_capture_start(start_s), LOG("[perf] benchmark started (%.0f s)\n", start_s);
+        if (start_s > 0 && started && perf_capture_state(NULL, NULL) == PERF_DONE) {
+            static bool saved;
+            if (!saved) {
+                char m[700], p[700];
+                saved = true;
+                perf_report_export(menu_app_version(), p, sizeof p, m, sizeof m);
+                LOG("[perf] %s\n", m);
+            }
+        }
+    }
     static bool offered;  // (the last run ended on an error: the report is offered once, a few seconds in, when a notice is seen)
     if (!offered && SDL_GetTicks() > 6000) {
         offered = true;
@@ -356,7 +374,7 @@ void menu_apply_window_requests(void *win) {
             LOG("[support] %s\n", m);
         }
         if (support_last_run_failed())
-            menu_notice("The last run ended on an error. Quit > Support can copy or save a support report for a bug report.", 15);
+            menu_notice("The last run ended on an error. Debug > Support can copy or save a support report for a bug report.", 15);
     }
     static bool text_input;
     bool want_text = capturing();
@@ -1423,6 +1441,62 @@ static void tab_quit(float scale, bool in_game) {
     opt_section("About");
     opt_action("Version", app_version(), "This program's version. Please include it in bug reports.", false);
     launcher_settings_rows();  // (Check for updates, New version available)
+    opt_no_reset();  // (Quit, Version, one update switch: nothing here to put back to defaults)
+    opt_end();
+}
+
+// Debug (dx-23): a benchmark and the graphs and numbers that may show why a game stutters, the files the app keeps and the support report (these
+// last two were on the Quit page).
+static void tab_debug(float scale, bool in_game) {
+    static const char *const lens[] = {"30 Seconds", "1 Minute", "2 Minutes"};
+    static const double secs[] = {30, 60, 120};
+    static int len = 1;
+    char m[700], path[700];
+    double el, total;
+    bool running = perf_capture_state(&el, &total) == PERF_RUNNING;
+    opt_flat_begin("##debug", scale);
+    opt_section("Benchmark");
+    if (running) {
+        char d[300], v[40];
+        snprintf(v, sizeof v, "%.0f s left", total - el > 0 ? total - el : 0);
+        snprintf(d, sizeof d, "A benchmark is recording the frame times. Press to stop it and throw the recording away.");
+        if (opt_action("Stop Benchmark", v, d, true)) perf_capture_cancel();
+    } else {
+        opt_choice("Length", &len, lens, 3, 1, "How long the benchmark records. Longer shows more, such as how the game settles once its shaders are made.", false);
+        if (!in_game) opt_disable_next();
+        if (opt_action("Start Benchmark", "", in_game ? "Closes the menu and records the frame times, the memory and the shader compiles while you play normally (a course, Course World, "
+                       "the menus). The first 10 seconds are reported apart from the rest, as shaders are still being made then. Then the results show on this page, and "
+                       "Copy Performance Report has them with your PC and settings. Nothing is changed in the game and nothing is sent anywhere."
+                       : "No game is running.", true)) {
+            perf_capture_start(secs[len]);
+            menu_close();
+            menu_notice("Benchmark started. Play normally; the menu's Debug page has the results when it ends.", 6);
+        }
+    }
+    debug_graphs();
+    debug_stats_rows();
+    debug_hint_rows();
+    opt_section("Performance Report");  // (dx-23)
+    {
+        static const char *const what =
+            "The numbers of the last benchmark (or of the last minute of play when none was run) with what they may mean, your PC (Windows, CPU, memory, graphics), the "
+            "settings that matter and the mods that are on. Your name, folders, account details and tokens are taken out. Nothing is sent anywhere: you send it yourself.";
+        char desc[900];
+        snprintf(desc, sizeof desc, "Copies the report to the clipboard. %s", what);
+        if (opt_action("Copy Performance Report", "", desc, true)) {
+            perf_report_copy(app_version(), m, sizeof m);
+            menu_notice(m, 8);
+        }
+        snprintf(desc, sizeof desc, "Saves the report as a text file in the log folder (smm2-dx_log) and says where. %s", what);
+        if (opt_action("Export Performance Report", "", desc, true)) {
+            perf_report_export(app_version(), path, sizeof path, m, sizeof m);
+            menu_notice(m, 12);
+        }
+    }
+    opt_section("On-screen info");
+    opt_toggle("Show Performance Graph", &g_settings.show_graphs, false,
+               "A small frame-time graph with the frame rate and memory in the top right corner while you play. The graph is drawn from numbers the game already measures "
+               "for every frame; drawing it costs very little.");
     files_section();
     opt_section("Support");  // (issue #55)
     {
@@ -1444,7 +1518,7 @@ static void tab_quit(float scale, bool in_game) {
             menu_notice(m, 12);
         }
     }
-    opt_no_reset();  // (Quit, Version, one update switch: nothing here to put back to defaults)
+    opt_no_reset();  // (nothing here is a setting to put back to defaults, but the one switch)
     opt_end();
 }
 
@@ -2206,7 +2280,7 @@ static void tab_mii(void) {
 // has the id GROUP_ID + its number here, for the controller's cursor.
 typedef struct { const char *name; int n; int pages[4]; } TabGroup;
 enum { GROUP_ID = 100 };
-static const char *const k_page_names[] = {"Video", "Audio", "Mods", "Online", "Stats", "General", "Achievements", "Search", "Controls", "Quit", "Mii Editor", "Extras"};
+static const char *const k_page_names[] = {"Video", "Audio", "Mods", "Online", "Stats", "General", "Achievements", "Search", "Controls", "Quit", "Mii Editor", "Extras", "Debug"};
 static const TabGroup k_groups[] = {
     {"Prelaunch", 1, {-1}},
     {"Settings", 4, {5, 8, 0, 1}},  // General, Controls, Video, Audio
@@ -2214,6 +2288,7 @@ static const TabGroup k_groups[] = {
     {"OpenCourse World", 2, {3, 7}},  // Online, Search
     {"Player", 3, {10, 4, 6}},        // Mii Editor, Stats, Achievements
     {"Extras", 1, {11}},
+    {"Debug", 1, {12}},
     {"Quit", 1, {9}},
 };
 enum { N_GROUPS = sizeof k_groups / sizeof k_groups[0] };
@@ -2327,6 +2402,7 @@ static void page_draw(PageCtx *c, int id) {
     case 9: tab_quit(c->scale, c->in_game); break;
     case 10: tab_mii(); break;
     case 11: tab_extras(); break;
+    case 12: tab_debug(c->scale, c->in_game); break;
     }
     if (opt_cursor_restored()) g_focus_tab = -99, g_focus_frames = 0;  // (a row took the cursor back: not the tab)
     static const char *scroll_test;  // test hook: page scroll, 0..1
@@ -2595,8 +2671,9 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         history_tick();
         character_tick();  // (adds what playtime_tick just counted to the character being played)
     }
+    if (perf_capture_finished_once()) menu_notice("Benchmark finished. The menu's Debug page has the results.", 12);
     g_drew = false;
-    if (!open && !kbd && !g_settings.show_fps && !g_settings.show_memory && !(g_settings.show_recomp_version && game_launch_skipping()) && !(g_settings.show_endless_skips && game_endless_playing()) && !g_settings.show_course_deaths && !ov_img && !splash && !touchpad_visible() && !notice_active()) {
+    if (!open && !kbd && !g_settings.show_fps && !g_settings.show_memory && !g_settings.show_graphs && perf_capture_state(NULL, NULL) != PERF_RUNNING && !(g_settings.show_recomp_version && game_launch_skipping()) && !(g_settings.show_endless_skips && game_endless_playing()) && !g_settings.show_course_deaths && !ov_img && !splash && !touchpad_visible() && !notice_active()) {
         if (g_inited) { pthread_mutex_lock(&q_lock); q_count = 0; pthread_mutex_unlock(&q_lock); }
         return;
     }
@@ -2662,6 +2739,12 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
             else igText("%llu MB", (unsigned long long)(used >> 20));
         }
         igEnd();
+    }
+
+    if (g_settings.show_graphs || perf_capture_state(NULL, NULL) == PERF_RUNNING) {  // (Debug: the small graph under the fps / memory box, and the benchmark's box)
+        float fs_ = igGetFontSize(), top = 16 * scale + (g_settings.show_fps + g_settings.show_memory) * fs_ * 1.4f + ((g_settings.show_fps || g_settings.show_memory) ? 14 * scale : 0);
+        if (g_settings.show_graphs) debug_overlay(io->DisplaySize, scale, &top);
+        debug_capture_box(io->DisplaySize, scale);
     }
 
     {  // (Extras: the Endless skips and the deaths in the course, side by side at the top centre on the row of the game's score and timer, an icon and the count in the

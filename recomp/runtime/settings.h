@@ -40,6 +40,7 @@ typedef struct {
     bool show_clock;  // the menu footer shows the local time of day: ui/clock.h
     float menu_scale;  // General tab > Menu size: the in-game menu's size relative to its default (1 = 100%)
     bool show_memory;  // the app's memory use in the corner (menu.mm, platform.h plat_memory_used)
+    bool show_graphs;  // Debug page: a small frame-time graph with the frame rate and memory in the top right corner (ui/debug_rows.c)
     bool dpad_move;      // the d-pad (and arrow keys) move Link like the stick
     bool pads_from_p2;   // every controller is player 2, 3, 4 (the keyboard / on-screen controls stay player 1):
                          // runtime/hle/input.c

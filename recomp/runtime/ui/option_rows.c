@@ -845,3 +845,15 @@ void opt_end(void) {
     igEndChild();
     igPopID();
 }
+
+// A block of the given height inside the open section's card, for a picture the caller draws (a graph): the block's top left corner
+// (screen) and its usable width.
+float opt_block(float h, ImVec2 *origin) {
+    ImVec2 av;
+    igGetContentRegionAvail(&av);
+    float cw = g_flat ? flat_layout(av.x, NULL) : av.x, inset = 16 * g_scale;
+    igGetCursorScreenPos(origin);
+    origin->x += inset;
+    if (h >= 0) igDummy(IM_VEC2(1, h));  // (h < 0: only the width, nothing reserved)
+    return cw - 2 * inset;
+}

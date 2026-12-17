@@ -66,6 +66,8 @@ bool opt_text_editing(const char *label);
 void opt_disable_next(void);
 // rows after this sit one step in (+1) or back out (-1): options that belong to the row above
 void opt_indent(int step);
+// (h < 0: only the width.) A block of height h in the open section's card for the caller to draw into (a graph): *origin is its top left corner on the screen, the result its width
+float opt_block(float h, ImVec2 *origin);
 void opt_end(void);
 // the next page's first row takes the controller's cursor (Down on the tab bar: ImGui's own pick across the nested
 // panes was unreliable - some tabs went to a row further down, some nowhere). Cleared by the next opt_begin / call.

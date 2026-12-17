@@ -28,7 +28,6 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - dx-20 Capture screenshots with course details
 - dx-21 Add controller ordering and independent bindings for players 1–4
 - dx-22 Handle controller reconnection and optional remembered player order
-- dx-23 Add a frame-time graph and copyable performance report
 - dx-24 Save and switch named mod profiles
 - dx-25 Save course-search presets and exclude courses from roulette
 - dx-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
@@ -39,6 +38,7 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - dx-31 Draw the terrain across the whole width of an ultrawide window
 - dx-32 Handheld mode for the Course Maker, for editing with mouse and keyboard
 - dx-33 Frame interpolation for smoother motion on high refresh rate displays
+- dx-34 GPU timings and shader-preparation status in the performance report
 
 ## Ideas
 
@@ -916,39 +916,6 @@ Record the chosen rules in the implementation/PR and user-facing setting text be
 
 Related: #48 (controller ordering), #40 (device diagnostics), #6 (menu mappings and prompts).
 
-### dx-23 Add a frame-time graph and copyable performance report
-
-*Labels: menu-ui, performance, roadmap, enhancement. Opened 2026-11-16.*
-
-#### Goal
-
-Help players explain stutter and slowdowns with a live frame-time graph and a copyable performance report.
-
-DX already exposes FPS, memory use, shader preparation progress and frame generation. Extend those tools rather than adding another FPS counter. Reference: [WWHD performance reporting](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp/blob/main/docs/performance.md) and [UnleashedRecomp's latency work](https://github.com/hedge-dev/UnleashedRecomp#low-input-latency); renderer-specific techniques require adaptation.
-
-#### Proposed work
-
-- Add an optional rolling frame-time graph, average and slow-frame percentiles, and a bounded capture interval.
-- Distinguish game logic/update rate from rendered/presented/generated frames.
-- Include app/build version, CPU/GPU and graphics driver, display refresh/presentation settings, resolution/upscaling, frame generation, shader-preparation status, and active mod versions/order where available.
-- Measure relevant CPU work, waits, shader compilation and GPU timings where supported. Label measurements accurately and omit unsupported values instead of estimating them as fact.
-- Add Copy Performance Report. Detailed instrumentation is off by default and should show its overhead/active status.
-- Capture warmed and first-use behavior separately so shader preparation is not confused with steady gameplay performance.
-- Exclude credentials, keys, game data and unnecessary personal paths.
-
-#### Acceptance criteria
-
-- [ ] Players can inspect frame-time spikes and capture a bounded performance sample from the menu.
-- [ ] Reports distinguish simulation rate from generated/presented FPS.
-- [ ] Each reported timing has clear units and scope; unavailable measurements are marked accordingly.
-- [ ] Reports identify the build, hardware, driver, relevant settings and active mods.
-- [ ] Instrumentation can be disabled and does not block the normal render path waiting for results.
-- [ ] Windows validation includes a stuttering scenario, warmed gameplay and frame generation on/off.
-
-Related: #3 (course-loading responsiveness). Coordinate the shared report metadata with runtime support export; this issue owns performance measurement, not generic crash-log packaging.
-
-Runtime support export is tracked in #55. Share hardware/settings/mod metadata gathering and keep performance capture optional.
-
 ### dx-24 Save and switch named mod profiles
 
 *Labels: menu-ui, roadmap, enhancement. Opened 2026-11-16.*
@@ -1205,7 +1172,7 @@ The game runs at 60 fps. On a 120 Hz or faster display, draw extra frames betwee
 - Latency: interpolating between two frames means showing the older one. Is that acceptable in a platformer, and should it be an off-by-default setting with the delay said plainly?
 - Course Maker and menus, camera cuts, and screen transitions must not be interpolated across a cut (no ghosting through a pipe or a respawn).
 - The game's 30 fps mode (see dx-30's notes) and the display's refresh rate: how does the host pick the multiple, and what happens on 144 Hz, which is not a multiple of 60?
-- Cost on the GPUs in the reports where stutter was already mentioned (dx-23's frame-time graph would show it).
+- Cost on the GPUs in the reports where stutter was already mentioned (the Debug page's frame-time graph and benchmark show it).
 
 #### Acceptance criteria
 
@@ -1215,3 +1182,24 @@ The game runs at 60 fps. On a 120 Hz or faster display, draw extra frames betwee
 - [ ] Clears, timing and inputs are unaffected, and the added latency is stated next to the setting.
 
 **Status:** Feature proposal. First find how the host presents a frame and whether the game's draw data carries the previous positions.
+
+### dx-34 GPU timings and shader-preparation status in the performance report
+
+*Labels: performance, enhancement. Opened 2026-12-17. What is left of dx-23 after the Debug page's benchmark (0.8.0).*
+
+The benchmark reports frame time and busy time, which tell a player whether the program is the limit or is waiting, but not what the GPU spent.
+
+#### Proposed work
+
+- GPU time per frame and per pass, from Vulkan timestamp queries (`LARECOMP_GPUPROF_AT` in `nvn/vulkan/` already reads them for one frame), kept for every frame of a benchmark without blocking the render path on the results.
+- The shader preparation's state (how many shaders and pipelines are made, how many are waiting) in the report, next to the compile counts it already has.
+- The game's own update rate, apart from the presented frame rate (the benchmark already counts frame generation's frames and the game's 30 fps mode).
+- The window's size and the internal resolution in the report.
+
+#### Acceptance criteria
+
+- [ ] The report has GPU time per frame (average, 95th and 99th percentile) where the driver supports timestamps, and says so where it does not.
+- [ ] Taking the timings adds no stall to the render thread and is on only during a benchmark.
+- [ ] The report names the shader preparation's state at the start and end of a run.
+
+**Status:** Feature proposal.

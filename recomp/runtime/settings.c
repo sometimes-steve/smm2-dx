@@ -41,6 +41,7 @@ Settings g_settings = {
     .show_course_deaths = true,
     .menu_scale = 1.0f,
     .show_memory = false,
+    .show_graphs = false,
     .inv_keys = true,
     .tracker = true,
     .chaos_letters = CHAOS_LETTERS_MAP,
@@ -119,6 +120,7 @@ void settings_load(void) {
         else if (!strcmp(key, "show_fps")) g_settings.show_fps = atoi(val) != 0;
         else if (!strcmp(key, "menu_scale")) g_settings.menu_scale = (float)atof(val);
         else if (!strcmp(key, "show_memory")) g_settings.show_memory = atoi(val) != 0;
+        else if (!strcmp(key, "show_graphs")) g_settings.show_graphs = atoi(val) != 0;
         else if (!strcmp(key, "ahead_fast")) g_settings.ahead_fast = atoi(val) != 0;
         else if (!strcmp(key, "theme")) {  // (a name from g_theme_names; anything else: the default)
             g_settings.theme = THEME_DEFAULT;
@@ -211,6 +213,7 @@ void settings_save(void) {
     fprintf(f, "show_clock = %d\n", g_settings.show_clock);
     fprintf(f, "menu_scale = %.2f\n", g_settings.menu_scale);
     fprintf(f, "show_memory = %d\n", g_settings.show_memory);
+    fprintf(f, "show_graphs = %d\n", g_settings.show_graphs);
     fprintf(f, "ahead_fast = %d\n", g_settings.ahead_fast);
     fprintf(f, "theme = %s\n", g_theme_names[g_settings.theme >= 0 && g_settings.theme < N_THEMES ? g_settings.theme : THEME_DEFAULT]);
     fprintf(f, "upscaler = %s\n", g_settings.upscaler == UPSCALE_METALFX ? "metalfx" : g_settings.upscaler == UPSCALE_FSR1 ? "fsr1" : "bilinear");

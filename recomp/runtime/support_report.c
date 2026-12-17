@@ -13,6 +13,7 @@
 #include "game.h"
 #include "net/netcfg.h"
 #include "paths.h"
+#include "perf.h"
 #include "platform.h"
 #include "support_redact.h"
 #include "usermods.h"
@@ -332,6 +333,134 @@ static void log_section(Text *t, const char *title, const char *path, const Reda
     free(raw);
 }
 
+// ---- performance (dx-23): the statistics of the last benchmark, or of the last minute of play when none was run
+const char *vk_driver_text(void);  // nvn/vulkan/device.c
+
+static void stats_lines(Text *t, const char *title, const PerfStats *s) {
+    if (!s->frames) return;
+    tf(t, "%s: %u frames in %.1f s\n", title, s->frames, s->seconds);
+    tf(t, "  frame rate: average %.1f fps, 1%% low %.1f fps\n", s->fps_avg, s->fps_low1);
+    tf(t, "  frame time (ms, between two presented frames): average %.2f, median %.2f, 95th %.2f, 99th %.2f, longest %.1f\n", s->ft_avg, s->ft_p50, s->ft_p95,
+       s->ft_p99, s->ft_max);
+    tf(t, "  busy time (ms, the presenting thread working, not waiting; not GPU time): average %.2f, 95th %.2f\n", s->busy_avg, s->busy_p95);
+    tf(t, "  frames over 20 / 33 / 50 ms: %u / %u / %u\n", s->over20, s->over33, s->over50);
+    tf(t, "  hitches (over 1.5 x the median): %u, of them with a shader compile finishing: %u\n", s->spikes, s->spikes_compile);
+    tf(t, "  frames with a shader compile finishing: %u; frames in the game's 30 fps mode: %u\n", s->compile_frames, s->paced30);
+}
+
+static void perf_summary(Text *t, const PerfRun *run, bool with_hints) {
+    PerfStats all, cold = {0}, warm = {0};
+    perf_stats_of(run->s, run->n, &all);
+    if (run->captured) tf(t, "Benchmark: %.0f s asked for, started at \"%s\"\n", run->wanted_s, run->where);
+    else tf(t, "No benchmark was run: this is the last %.0f s of play (at \"%s\")\n", all.seconds, run->where);
+    if (!all.frames) {
+        tputs(t, "No frames recorded yet.\n");
+        return;
+    }
+    stats_lines(t, run->captured ? "Whole run" : "Last stretch of play", &all);
+    if (run->captured && all.seconds > PERF_COLD_SECONDS * 2) {  // the first seconds apart: shaders are still being made then
+        uint32_t k = 0;
+        double ms = 0;
+        while (k < run->n && ms < PERF_COLD_SECONDS * 1000.0) ms += run->s[k++].period_ms;
+        perf_stats_of(run->s, k, &cold);
+        perf_stats_of(run->s + k, run->n - k, &warm);
+        stats_lines(t, "First seconds (first use: shaders still being made)", &cold);
+        stats_lines(t, "After that (warmed)", &warm);
+    }
+    SDL_DisplayID d = SDL_GetPrimaryDisplay();
+    const SDL_DisplayMode *dm = d ? SDL_GetCurrentDisplayMode(d) : NULL;
+    if (dm) tf(t, "Primary display: %dx%d at %.0f Hz\n", dm->w, dm->h, dm->refresh_rate);
+    tf(t, "Memory (MB): %u at the start, %u at the end, %u at most\n", run->mem_start_mb, run->mem_end_mb, run->mem_peak_mb);
+    if (run->captured) tf(t, "Shaders and pipelines finished during the run: %u\n", run->compiles);
+    if (run->fg_real || run->fg_generated)
+        tf(t, "Frame generation: %llu frames added between %llu real ones (the timings above are of the real frames)\n", (unsigned long long)run->fg_generated,
+           (unsigned long long)run->fg_real);
+    if (with_hints) {
+        char hints[6][240];
+        int nh = perf_hints(run, &all, cold.frames ? &cold : NULL, warm.frames ? &warm : NULL, hints, 6);
+        tputs(t, "\n== What it may mean (hints from the numbers, not measurements of a cause) ==\n");
+        for (int i = 0; i < nh; i++) tf(t, "- %s\n", hints[i]);
+    }
+}
+
+char *perf_report_build(const char *version) {
+    Lits *lits = malloc(sizeof *lits);
+    if (!lits) abort();
+    build_lits(lits);
+    time_t now = time(NULL);
+    struct tm tmv;
+    localtime_s(&tmv, &now);
+    char stamp[64];
+    strftime(stamp, sizeof stamp, "%Y-%m-%d %H:%M:%S", &tmv);
+    static PerfSample live[PERF_LIVE_MAX];
+    PerfRun run;
+    if (!perf_capture_result(&run)) perf_live_run(&run, live);
+    Text raw = {0}, t = {0};
+    tf(&raw, "== The program ==\n%s %s\nGame: Super Mario Maker 2 3.0.3\nGenerated: %s\n", GAME_TITLE, version ? version : "?", stamp);
+    tputs(&raw, "\n== The numbers ==\n");
+    perf_summary(&raw, &run, true);
+    tputs(&raw, "\n== The PC ==\n");
+    system_section(&raw, plat_log_file());
+    tf(&raw, "Graphics driver: %s\n", vk_driver_text());
+    tputs(&raw, "\n== Settings (graphics, sound, input, start-up, language) ==\n");
+    settings_section(&raw);
+    tputs(&raw, "\n== Mods that are on, in order ==\n");
+    mods_section(&raw);
+    tputs(&raw, "\n== What the numbers are ==\n"
+                "Frame time: the time between two presented game frames, in milliseconds (16.7 is 60 frames a second). Busy time: the part of it that the\n"
+                "presenting thread was working, not blocked in a wait or a sleep; it is not GPU time, which this report does not measure. A frame generation\n"
+                "frame is not a game frame and is not in the timings. A hitch is a frame over 1.5 times the median. Nothing is estimated: a value that could\n"
+                "not be measured is left out.\n");
+    size_t cap = raw.n * 2 + 64;
+    char *red = malloc(cap);
+    if (red) {
+        support_redact(raw.p, raw.n, red, cap, lits->v, lits->n);
+        tputs(&t, "smm2-dx performance report\n==========================\n");
+        tputs(&t, "Made on this PC and not sent anywhere. Names, folders, account details and tokens are taken out: look it over before you send it.\n\n");
+        tputs(&t, red);
+        free(red);
+    }
+    free(raw.p);
+    free(lits);
+    return t.p ? t.p : strdup("");
+}
+
+static void report_note(char *msg, size_t cap, bool ok, const char *what, const char *detail) {
+    if (ok) snprintf(msg, cap, "%s", what);
+    else snprintf(msg, cap, "%s", detail);
+}
+
+bool perf_report_copy(const char *version, char *msg, size_t cap) {
+    char *r = perf_report_build(version);
+    bool ok = SDL_SetClipboardText(r);
+    char what[200];
+    snprintf(what, sizeof what, "Performance report copied (%zu KB). Paste it where you are reporting the problem.", strlen(r) / 1024 + 1);
+    report_note(msg, cap, ok, what, "The clipboard could not be written. Use Export Performance Report instead.");
+    free(r);
+    return ok;
+}
+
+bool perf_report_export(const char *version, char *path, size_t path_cap, char *msg, size_t cap) {
+    char dir[600];
+    if (!plat_log_dir(dir, sizeof dir)) {
+        snprintf(msg, cap, "There is no log folder to write the report in.");
+        return false;
+    }
+    time_t now = time(NULL);
+    struct tm tmv;
+    localtime_s(&tmv, &now);
+    snprintf(path, path_cap, "%sperformance-report-%04d%02d%02d-%02d%02d%02d.txt", dir, tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday, tmv.tm_hour,
+             tmv.tm_min, tmv.tm_sec);
+    char *r = perf_report_build(version);
+    FILE *f = fopen(path, "wb");
+    bool ok = f && fwrite(r, 1, strlen(r), f) == strlen(r);
+    if (f && fclose(f) != 0) ok = false;
+    free(r);
+    if (ok) snprintf(msg, cap, "Performance report saved: %s", path);
+    else snprintf(msg, cap, "The report could not be written to %s (the folder may be read-only or the disk full).", dir);
+    return ok;
+}
+
 char *support_report_build(const char *version) {
     Text t = {0};
     Lits *lits = malloc(sizeof *lits);
@@ -349,6 +478,7 @@ char *support_report_build(const char *version) {
     tf(&raw, "== The program ==\n%s %s\nGame: Super Mario Maker 2 3.0.3\nGenerated: %s\n", GAME_TITLE, version ? version : "?", stamp);
     tputs(&raw, "\n== The PC ==\n");
     system_section(&raw, plat_log_file());
+    tf(&raw, "Graphics driver: %s\n", vk_driver_text());
     tputs(&raw, "\n== Settings (graphics, sound, input, start-up, language) ==\n");
     settings_section(&raw);
     tputs(&raw, "\n== Mods that are on, in order (a later one's files win) ==\n");
@@ -364,7 +494,13 @@ char *support_report_build(const char *version) {
     qsort(names, (size_t)nc, 64, cmp_names);
     tf(&raw, "Crash logs kept: %d%s\n", nc, nc ? " (newest first below)" : "");
     for (int i = nc - 1; i >= 0; i--) tf(&raw, "  %s\n", names[i]);
-    tputs(&raw, "Performance: no sample (the frame-time report is not part of this version)\n");
+    {
+        static PerfSample live[PERF_LIVE_MAX];
+        PerfRun run;
+        if (!perf_capture_result(&run)) perf_live_run(&run, live);
+        tputs(&raw, "\n== Performance (the Debug page's numbers; Debug > Copy Performance Report has more) ==\n");
+        perf_summary(&raw, &run, false);
+    }
 
     // the report so far, redacted; then the logs, each redacted as they go in
     size_t cap = raw.n * 2 + 64;

@@ -87,7 +87,8 @@ The menu is part of the game: press **F1** (or Esc) to open it, and Q / E to fli
 - **Counters on screen.** Optionally show your Endless Challenge skips and your deaths in each course while you play.
 - **Mods** made by the community, browsable from GameBanana without leaving the game.
 - **Little comforts.** Skip the intro and mode select, mute when you switch windows, a clock in the menu, flags next to
-  makers, and a button that copies a support report if something goes wrong.
+  makers, and a Debug page with a benchmark, graphs of frame rate, frame time and memory, and buttons that copy a
+  support report or a performance report if something goes wrong.
 
 ## What you need
 
