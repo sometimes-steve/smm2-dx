@@ -37,6 +37,7 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - dx-29 Colour swap characters
 - On hold: dx-30 Restart from the checkpoint once acquired
 - dx-31 Draw the terrain across the whole width of an ultrawide window
+- dx-32 Handheld mode for the Course Maker, for editing with mouse and keyboard
 
 ## Ideas
 
@@ -668,6 +669,10 @@ While testing, prevent controller presses from accidentally controlling the game
 
 Related: #6 (menu confirm/cancel preferences), #28 (in-game input display).
 
+#### Player report, 2026-12-17
+
+A v0.7.15 report on the RecompLauncher page asked for dead zone settings ("No Deadzone settings"). That is this item, so no separate one was opened.
+
 **Status:** Feature proposal. First review the existing controller input path and device identification before choosing how per-device settings are stored.
 #### Coordination with controller assignments
 
@@ -1157,3 +1162,28 @@ nothing), the display size (the game never asks for it), and searching the heap 
 #### Tools
 
 `recomp/tools/ultrawide_shots.py` takes the pictures (`LARECOMP_WIDE_TEST` forces the window shape: 1.31 is 21:9, 2.0 is 32:9). `autoplay.py` has `poke`, `scan` and `fnprof_*` for probing the game's memory.
+
+### dx-32 Handheld mode for the Course Maker, for editing with mouse and keyboard
+
+*Labels: enhancement. Opened 2026-12-17.*
+
+A v0.7.15 report on the RecompLauncher page: "No Handheld mode (for editing with KBM useful)".
+
+#### Goal
+
+Let the Course Maker run as it does when the Switch is handheld, so a player editing with the mouse and keyboard gets the handheld editor, not the docked one.
+
+#### Open questions
+
+- What exactly does the reporter mean? The likely reading is the handheld editor layout (touch-style editing and the handheld UI) in place of the docked, controller-style one. Ask on the report or in a GitHub issue before building.
+- How does the game choose between docked and handheld (the operation mode the OS stand-in reports), and can the runtime switch it per setting, or does it only read it at start-up?
+- Does it change anything outside the Course Maker (resolution, the controller prompts)? It must not break docked play.
+- Where would the setting live: the Settings tab, with the mouse and keyboard controls?
+
+#### Acceptance criteria
+
+- [ ] A Handheld mode setting in the menu, off by default.
+- [ ] With it on, the Course Maker uses the handheld editor and the mouse works there.
+- [ ] Docked behaviour is unchanged with it off.
+
+**Status:** Feature proposal. First find how the game reads the operation mode.
