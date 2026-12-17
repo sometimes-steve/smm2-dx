@@ -246,6 +246,20 @@ class Game:
         line = self.wait(r'\[ctl\] peek ', 10)
         return bytes.fromhex(line.rsplit(': ', 1)[1])
 
+    def poke(self, addr, data):
+        """Write bytes into the game's memory at a guest address (a bad address crashes the game)."""
+        self.send(f'poke {addr:x} {bytes(data).hex()}')
+        self.wait(r'\[ctl\] poke ', 10)
+
+    def scan(self, data, timeout=600):
+        """Search the game's whole memory for bytes (4-byte aligned): the addresses found (at most 300). Slow: minutes."""
+        mark = f'scan-{time.time_ns()}'
+        self.mark(mark)
+        self.send(f'scan {bytes(data).hex()}')
+        self.wait(r'\[ctl\] scan done', timeout)
+        text = LOG.read_text(errors='replace')
+        return [int(m, 16) for m in re.findall(r'\[ctl\] scan hit ([0-9a-f]+)', text[text.rindex(mark):])]
+
     def fnprof_start(self):
         """Start counting the game's function entries (see fnprof.c); fnprof_stop writes the counts."""
         self.send('fnprof start')

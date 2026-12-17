@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.18 "Wide Berth" - 2026-12-17
+
+### Video
+
+- **Ultrawide (experimental), in the Video tab (#68).** A 21:9 or 32:9 window can now be filled with the game instead of leaving black bars. Off by default. The picture keeps its
+  proportions (nothing is stretched): the game's own 16:9 view is centred, and what the game draws beyond it shows at the sides. At 21:9 most backgrounds and sprites
+  (enemies, coins) reach the sides; at 32:9 some backgrounds stay inside the 16:9 area and the sides are black. The terrain stops about one tile outside the 16:9 view in both,
+  so the ground ends short of the window's edge (planned as `dx-31`). Shaders for the wide view are
+  compiled the first time they are needed, so there can be small hitches at first. I could not try this on an actual ultrawide screen: it was checked with pictures of a
+  window forced to 21:9 and 32:9 shapes (`LARECOMP_WIDE_TEST`). If you have one, please report what you see on issue 68.
+
+### Support
+
+- **`recomp/tools/ultrawide_shots.py`** takes pictures of the menu and a course at a forced window shape through the autoplay driver.
+- **`autoplay.py` can write and search the game's memory** (`poke`, `scan`), and log one frame's draws (`debugframe`): new `RECOMP_CTL` commands for finding things in the game.
+
 ## 0.7.17 "Right Size" - 2026-12-09
 
 ### Fixes

@@ -36,6 +36,7 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - dx-28 On-screen controller button view (input display)
 - dx-29 Colour swap characters
 - On hold: dx-30 Restart from the checkpoint once acquired
+- dx-31 Draw the terrain across the whole width of an ultrawide window
 
 ## Ideas
 
@@ -1132,3 +1133,27 @@ In the player's own play, touching the flag (walking into the pole on the ground
 - `recomp/tools/memdiff.py` needs numpy, which the bundled Python does not have; the system Python does.
 - Throwaway Yaz0 / SARC / MSBT / BFLYT readers were written in Python for this; they are not in the branch.
 - Test runs play the course as the signed-in OpenCourse World player (a play, maybe a death) and the test restores `course-deaths.txt`.
+
+### dx-31 Draw the terrain across the whole width of an ultrawide window
+
+*Follow-up to the experimental Ultrawide setting (#68).*
+
+#### Goal
+
+In a 21:9 or 32:9 window the course's ground and walls should reach the sides of the picture, not stop about one tile outside the 16:9 view.
+
+#### Background
+
+The Ultrawide setting fills the window and keeps the picture's proportions. Sprites (enemies, coins, the start sign) are already drawn well beyond the 16:9 view, and so are most backgrounds at 21:9 (at 32:9 some backgrounds stay inside 16:9). The terrain tiles stop about a tile outside it: the game
+builds them in rows of about 26 tiles (24 visible plus a margin), which is a loop bound in the game's code. Tried without result: the only 16:9 constant in `main` (`0x2318ee0`; changing it, even before a course loads, does
+nothing), the display size (the game never asks for it), and searching the heap for the view size as floats.
+
+#### Proposed work
+
+- Find the tile-row builder in `main` (walk the guest call chain from the terrain draws, `trace_draw` in `runtime/nvn/cmdbuf.c`, or compare function entry counts with `autoplay.py fnprof_start`/`fnprof_stop`).
+- Widen its column range by the window's shape (`g_settings.ultrawide`), with a patch in `games/smm2/patches.py` or a host hook.
+- Check every game style, the sub-area and the Course Maker, and the cost of the extra tiles.
+
+#### Tools
+
+`recomp/tools/ultrawide_shots.py` takes the pictures (`LARECOMP_WIDE_TEST` forces the window shape: 1.31 is 21:9, 2.0 is 32:9). `autoplay.py` has `poke`, `scan` and `fnprof_*` for probing the game's memory.

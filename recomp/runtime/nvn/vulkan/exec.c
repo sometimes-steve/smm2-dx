@@ -1461,7 +1461,7 @@ static Prog *get_program(NvnProgram *np, ShaderKey *vkey, ShaderKey *fkey) {
     g_prog_creates++;
     {   // (the compile-ahead, ahead.c, starts with the first plain key: the window origin and depth mode)
         extern void vk_ahead_start(const ShaderKey *vkey, const ShaderKey *fkey);
-        bool plain = !vkey->flip_x && !(np->stage_mask & 4);
+        bool plain = !vkey->flip_x && !vkey->wide_x && !(np->stage_mask & 4);
         for (int i = 0; i < 32; i++) plain = plain && !vkey->attr_kind[i];
         for (int i = 0; i < 8; i++) plain = plain && !fkey->rt_kind[i];
         if (plain) vk_ahead_start(vkey, fkey);
@@ -3048,6 +3048,29 @@ static void draw_(CmdRec *r, bool indexed) {
             pr = get_program(st.program, &vkey, &fkey);
             if (!prog_ready(pr)) SKIP_DRAW();
             g_mirror_w = (float)st.rt.color[0]->width;
+        }
+    }
+    {   // Ultrawide (experimental, Video tab): the render targets are as wide as the window, and the game's clip space
+        // would stretch its 16:9 picture across them. Draws into them are squeezed back to 16:9 proportions (clip x
+        // scaled by the shader key's wide_x); whatever the game draws beyond the old edges shows up at the sides. Draws
+        // that read a whole-target texture (the composites and post passes) fill the target as they are, and draws
+        // into the window's own image keep the 16:9 box further down.
+        NvnTexture *c0 = st.rt.ncolor ? st.rt.color[0] : NULL;
+        float tsx = 1, tsy = 1;
+        if (g_settings.ultrawide && c0 && !vkey.flip_x && !renderer_texture_presented(c0)) {
+            renderer_texture_scale(c0, &tsx, &tsy);
+            if (tsx > tsy * 1.01f) {
+                bool whole = false;
+                for (int i = 0; i < pr->fi->ntex && i < 64; i++) {
+                    NvnTexture *t = shader_texture_object(1, &pr->fi->tex[i]);
+                    if (t && t->width == c0->width && t->height == c0->height) whole = true;
+                }
+                if (!whole) {
+                    vkey.wide_x = (uint8_t)lroundf(fminf(100.0f * tsx / tsy, 255.0f));
+                    pr = get_program(st.program, &vkey, &fkey);
+                    if (!prog_ready(pr)) SKIP_DRAW();
+                }
+            }
         }
     }
     {   // fragment-shader hash: interior backdrop detection (widescreen), skip lists, item twinkle

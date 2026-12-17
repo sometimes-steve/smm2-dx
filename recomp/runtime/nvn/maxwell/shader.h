@@ -43,6 +43,9 @@ typedef struct {
     bool flip_y;            // lower-left window origin
     bool flip_x;            // mirror the image left to right (mirror mode's scene composite). (In the padding
                             // after flip_y: keys without it hash as before - shader caches stay valid.)
+    uint8_t wide_x;         // Ultrawide (experimental): the draw goes into a render target wider than 16:9; clip x is scaled by
+                            // 100 / wide_x (wide_x = target aspect / 16:9, in percent) so the picture keeps its proportions.
+                            // 0: off. (Also in the padding.)
     uint32_t vs_out_mask;   // fragment: varyings the vertex shader provides
     uint8_t glsl;           // emit Vulkan GLSL (see the contract above) instead of MSL
     uint8_t vs_fn;          // vertex: a geometry stage follows. MSL: emit `static VOut vs_main(...)` for it to call

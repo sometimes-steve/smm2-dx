@@ -767,6 +767,10 @@ static void tab_display(void) {
         atomic_store(&g_want_fullscreen_apply, true);
     }
     opt_toggle("Hide Mouse Cursor", &g_settings.hide_cursor, true, "Hides the mouse cursor over the game while this menu is closed.");
+    opt_toggle("Ultrawide (experimental)", &g_settings.ultrawide, false,
+               "Fills a 21:9 or 32:9 window with the game instead of leaving black bars at the sides. Experimental: the "
+               "view may look stretched, and objects at the edges of the screen may pop in. Please report what you see "
+               "on GitHub issue 68. Off: the game's own 16:9 with bars.");
 
     }
     if (opt_section_fold("Rendering")) {

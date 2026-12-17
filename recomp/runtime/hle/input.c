@@ -4,6 +4,7 @@
 // d-pad, K/J/L/I = A/B/X/Y, Q/E = L/R, 1/3 = ZL/ZR, Enter / Backspace = Plus / Minus, numpad 8/4/5/6 right stick;
 // controller by position, Switch A = east).
 #include <pthread.h>
+#include <windows.h>
 #include <SDL3/SDL.h>
 #include <ctype.h>
 #include <math.h>
@@ -621,6 +622,9 @@ static void ctl_poll(void) {
         } else if (!strncmp(line, "shot ", 5)) {
             extern char g_window_shot_request[256];  // (nvn/vulkan/device.c saves the window image of the next frame there)
             snprintf(g_window_shot_request, sizeof g_window_shot_request, "%s", line + 5);
+        } else if (!strcmp(line, "debugframe")) {  // (the next frame's draws are logged, as F9 does)
+            extern volatile int g_debug_frame_request;
+            g_debug_frame_request = 1;
         } else if (!strncmp(line, "mark ", 5)) {
             LOG("[ctl] mark %s\n", line + 5);
         } else if (!strncmp(line, "peek ", 5)) {  // (a test driver's read of guest memory: a bad address crashes the game, as it would any code)
@@ -632,6 +636,32 @@ static void ctl_poll(void) {
             for (unsigned i = 0; i < len; i++) snprintf(hex + i * 2, 3, "%02x", ((const uint8_t *)(uintptr_t)addr)[i]);
             if (!len) hex[0] = 0;
             LOG("[ctl] peek %llx: %s\n", (unsigned long long)addr, hex);
+        } else if (!strncmp(line, "poke ", 5)) {  // (a test driver's write of guest memory, "poke <hex address> <hex bytes>": for trying a value before patching the code)
+            char *e1 = NULL;
+            uint64_t addr = strtoull(line + 5, &e1, 16);
+            while (*e1 == ' ') e1++;
+            unsigned n = 0;
+            for (; n < 256 && e1[2 * n] && e1[2 * n + 1]; n++) {
+                char b[3] = {e1[2 * n], e1[2 * n + 1], 0};
+                ((uint8_t *)(uintptr_t)addr)[n] = (uint8_t)strtoul(b, NULL, 16);
+            }
+            LOG("[ctl] poke %llx: %u bytes\n", (unsigned long long)addr, n);
+        } else if (!strncmp(line, "scan ", 5)) {  // (a test driver's search of the process's memory: "scan <hex bytes>", up to 300 hits logged)
+            uint8_t pat[32];
+            unsigned pn = 0;
+            for (const char *h = line + 5; pn < sizeof pat && h[0] && h[1]; h += 2) {
+                char b[3] = {h[0], h[1], 0};
+                pat[pn++] = (uint8_t)strtoul(b, NULL, 16);
+            }
+            unsigned hits = 0;
+            MEMORY_BASIC_INFORMATION mbi;
+            for (uintptr_t a = 0; pn && VirtualQuery((void *)a, &mbi, sizeof mbi) == sizeof mbi; a = (uintptr_t)mbi.BaseAddress + mbi.RegionSize) {
+                if (mbi.State != MEM_COMMIT || (mbi.Protect & (PAGE_GUARD | PAGE_NOACCESS)) || !(mbi.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY))) continue;
+                const uint8_t *base = (const uint8_t *)mbi.BaseAddress;
+                for (size_t i = 0; i + pn <= mbi.RegionSize; i += 4)
+                    if (!memcmp(base + i, pat, pn) && hits++ < 300) LOG("[ctl] scan hit %llx\n", (unsigned long long)(uintptr_t)(base + i));
+            }
+            LOG("[ctl] scan done: %u hits\n", hits);
         } else if (!strcmp(line, "fnprof start")) {
             extern void fnprof_ctl_start(void);
             fnprof_ctl_start();
