@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.19 "Open Door" - 2026-12-17
+
+### Fixes
+
+- **The launcher accepts a cartridge rip that carries the update (#67).** Choosing an XCI made from a cartridge gave "That's a different game's disc image (its ID is
+  01009B90006DC800)": the launcher's game check only knew the base game's ID (`01009B90006DC000`), and that file reported the 3.0.3 update's ID. `recomplauncher.json` now
+  lists both. I could not try this on the reporter's file: setup already reads the base game and the update from one XCI, but whether the launcher passes it on this ID is not
+  confirmed.
+
 ## 0.7.18 "Wide Berth" - 2026-12-17
 
 ### Video
