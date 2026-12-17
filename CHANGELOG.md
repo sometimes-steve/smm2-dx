@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.8.0 "Frame Check" - 2026-12-17
+
+### New
+
+- **A Debug page, with a benchmark to find out why a game stutters (dx-23).** The menu has a new Debug entry between Extras and Quit. Its first section starts a
+  benchmark of 30 seconds, 1 minute or 2 minutes: the menu closes, you play as you normally would (a course, Course World, the menus), and a small box at the top
+  counts down. It records the time of every presented frame, how much of it the program was working rather than waiting, the memory, and the frames in which a shader
+  finished compiling. The first 10 seconds are reported apart from the rest, because shaders are still being made then and that is the usual cause of stutter on a new
+  install. When it ends the page shows the numbers: average frame rate, the frame rate of the slowest 1% of frames, the frame time's average, median, 95th and 99th
+  percentile and longest frame, frames over 20, 33 and 50 ms, hitches (frames over 1.5 times the median) and how many of them had a shader compile, and the memory.
+  Under them, "What It May Mean" gives a few plain hints from the numbers (shader compiles, a rough first few seconds, a program that is waiting rather than working,
+  occasional spikes, memory growth, the game's own 30 fps mode) and says they are hints, not measurements of a cause. Without a benchmark the numbers are those of the
+  last minute of play.
+- **Graphs of frame time, frame rate and memory.** The Debug page draws the last four seconds as one bar per frame (amber over 20 ms, red over 33 ms, a blue tick where
+  a shader finished compiling), the frames shown each second over the last five minutes, and the program's memory over the same five minutes. The history is
+  always kept: it comes from the frame times the program already measures for its frame pacing, so it costs a few stores a frame.
+- **Show Performance Graph.** A switch on the Debug page puts a small frame-time graph with the frame rate and memory in the top right corner while you play. Off by default.
+- **Copy Performance Report and Export Performance Report.** The report has the benchmark's numbers (or the last minute's), the hints, your PC (Windows, CPU, memory,
+  graphics card and driver version, display refresh rate), the settings that matter, the mods that are on and what each number means. Names, folders, account details
+  and tokens are taken out, as in the support report. Frames that frame generation adds are counted apart and are not in the timings. GPU time is not measured: the
+  busy time is the program's, not the GPU's (what is left is dx-34).
+- **The support report has a performance section** in place of "no sample", and its PC section names the graphics driver.
+- **`recomp/tools/test_benchmark.py`** builds the statistics and hints into a small program and feeds them made-up frames (steady 60 fps, percentiles, hitches that
+  line up with shader compiles, a rough start, waiting against working, the 30 fps mode); with `--game` it starts a hidden game with a 20-second benchmark
+  (`LARECOMP_BENCH_START`) and checks the report it saves.
+
+### Changed
+
+- **Files and Support moved from the Quit page to the Debug page.** The Quit page keeps Restart the Game, Quit to Desktop and About. The notice after a crash now says
+  "Debug > Support".
+
 ## 0.7.19 "Open Door" - 2026-12-17
 
 ### Fixes
