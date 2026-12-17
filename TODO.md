@@ -38,6 +38,7 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - On hold: dx-30 Restart from the checkpoint once acquired
 - dx-31 Draw the terrain across the whole width of an ultrawide window
 - dx-32 Handheld mode for the Course Maker, for editing with mouse and keyboard
+- dx-33 Frame interpolation for smoother motion on high refresh rate displays
 
 ## Ideas
 
@@ -1187,3 +1188,30 @@ Let the Course Maker run as it does when the Switch is handheld, so a player edi
 - [ ] Docked behaviour is unchanged with it off.
 
 **Status:** Feature proposal. First find how the game reads the operation mode.
+
+### dx-33 Frame interpolation for smoother motion on high refresh rate displays
+
+*Labels: enhancement. Opened 2026-12-17.*
+
+A v0.7.13 report on the RecompLauncher page: "Frame interpolation (not generation) would be nice for smoother visuals on high refresh rate displays." (The same report says the window is locked to 16:9, which the experimental Ultrawide setting from #68 now covers.)
+
+#### Goal
+
+The game runs at 60 fps. On a 120 Hz or faster display, draw extra frames between the game's own so motion looks smoother, without changing how the game plays.
+
+#### Open questions
+
+- Interpolation of the game's own state (draw each object at a position between its last two updates) or of the finished picture (blend or warp two frames)? The first looks better and adds no artifacts but needs the object positions the game draws from; the second works for everything but smears and costs a frame of latency.
+- Latency: interpolating between two frames means showing the older one. Is that acceptable in a platformer, and should it be an off-by-default setting with the delay said plainly?
+- Course Maker and menus, camera cuts, and screen transitions must not be interpolated across a cut (no ghosting through a pipe or a respawn).
+- The game's 30 fps mode (see dx-30's notes) and the display's refresh rate: how does the host pick the multiple, and what happens on 144 Hz, which is not a multiple of 60?
+- Cost on the GPUs in the reports where stutter was already mentioned (dx-23's frame-time graph would show it).
+
+#### Acceptance criteria
+
+- [ ] An Interpolation setting in the menu, off by default.
+- [ ] With it on at 120 Hz or more, motion is visibly smoother and the game logic still runs at its normal 60 updates a second.
+- [ ] No ghosting across scene changes, pipes, respawns or menus.
+- [ ] Clears, timing and inputs are unaffected, and the added latency is stated next to the setting.
+
+**Status:** Feature proposal. First find how the host presents a frame and whether the game's draw data carries the previous positions.
