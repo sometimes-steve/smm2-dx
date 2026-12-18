@@ -13,6 +13,8 @@
 #include "kernel.h"
 #include "mods.h"
 
+int nup_unpack_main(int argc, char **argv);  // (nup.c)
+
 const char *g_romfs_dir;
 
 // rtld normally passes these to nn::init::Start: run every module's init/fini arrays.
@@ -231,7 +233,6 @@ static void boot(const char *root) {
 int main(int argc, char **argv) {
     g_argc = argc, g_argv = argv;
     // games/smm2/setup.py unpacks a .nup with this program (runtime/nup.c): no window, nothing else started
-    extern int nup_unpack_main(int argc, char **argv);
     if (argc > 1 && !strcmp(argv[1], "--unpack-nup")) return nup_unpack_main(argc, argv);
     plat_init();
     setvbuf(stderr, NULL, _IONBF, 0);  // the Windows CRT treats _IOLBF as full buffering

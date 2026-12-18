@@ -94,7 +94,7 @@ The menu is part of the game: press **F1** (or Esc) to open it, and Q / E to fli
 
 This project does **not** include the game, and never will. You bring your own copy, dumped from a console you own:
 
-1. **Super Mario Maker 2, version 3.0.3**: a `.nup` with the 3.0.3 update in it (made with the [NUP tool](https://github.com/a55uka/nup), unencrypted), folders, or an NSP / XCI file.
+1. **Super Mario Maker 2, version 3.0.3**: a `.nup` with the 3.0.3 update in it (made with the [NUP tool](https://github.com/a55uka/nup), unencrypted; a separate update NSP is not added to a `.nup`), folders, or an NSP / XCI file.
 2. **Your `prod.keys`** file, from your console.
 3. **The console firmware.** The game needs one font from it (the button icons) or it crashes.
 4. **An [OpenCourse World](https://opencourse.world) account**, for everything online. Export your `ocw-config.json`

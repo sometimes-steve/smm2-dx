@@ -87,6 +87,12 @@ static bool node_name(const Nup *n, const uint8_t *rec, char *out, size_t cap) {
     if (!strcmp(out, ".") || !strcmp(out, "..")) return false;
     for (uint32_t i = 0; i < len; i++)
         if ((unsigned char)out[i] < 0x20 || strchr("/\\:*?\"<>|", out[i])) return false;
+    if (out[len - 1] == '.' || out[len - 1] == ' ') return false;  // (Windows drops them: another name than the table's)
+    // Windows device names (CON, NUL, COM1, ... with or without an extension) open the device, not a file
+    char stem[8] = {0};
+    for (uint32_t i = 0; i < len && i < 7 && out[i] != '.'; i++) stem[i] = (char)((out[i] >= 'a' && out[i] <= 'z') ? out[i] - 32 : out[i]);
+    if (!strcmp(stem, "CON") || !strcmp(stem, "PRN") || !strcmp(stem, "AUX") || !strcmp(stem, "NUL")) return false;
+    if ((!strncmp(stem, "COM", 3) || !strncmp(stem, "LPT", 3)) && stem[3] >= '1' && stem[3] <= '9' && !stem[4]) return false;
     return true;
 }
 
