@@ -1024,6 +1024,34 @@ A translation must never pass as what the maker wrote. Every translated piece of
 - Off by default or on; per-item switch or one global setting.
 - What leaves the player's PC: translating means sending text to a service, so this needs to be clear to the player.
 
+#### Decision: offline, in the runtime, marked Experimental
+
+- Translate on the player's PC with Bergamot (the engine Firefox's built-in translation uses), called from the runtime itself. No worker process, no online service, so nothing the player reads leaves the PC and the one-online-service scope is untouched.
+- Everywhere it shows in the menus, the feature is labelled **Experimental** (the setting, its page and the translated-text mark's explanation), and it stays off by default.
+- Models are an optional download, one per language pair, pinned by sha256 like the other fetched pieces. Mozilla's models come from Firefox's Remote Settings collection `translations-models`; their licence still needs checking before anything ships.
+
+#### Spike result (2026-12-18): it builds under zig and translates
+
+Built in a scratch folder with the project's zig (`zig c++ -target x86_64-windows-gnu`), no cmake. A 7.8 MB test exe translated Japanese to English with Mozilla's `jaen` model (54 MB: model 44, shortlist 9.3, vocab 1.4).
+
+| Measure | Result |
+|---|---|
+| Model load | about 100 ms |
+| Translating one comment-length line | 3 to 150 ms (the first call is the slow one) |
+| Memory while loaded | about 330 MB working set with `workspace: 128`; lower it before shipping |
+| Threads | none (`BlockingService`), so no worker |
+
+Quality on test lines was readable ("The last jump is really hard...", "Take Yoshi with you."). One line was a miss: "ノーミスでクリアできたらすごい！" came out as "It would be great if you could clear it with a no-mistake!". Course comments will be uneven.
+
+What the build needed, so the real integration knows:
+- **Spike code:** `recomp/tools/bergamot_spike.py` (`setup`, `build`, `run`) and `recomp/tools/bergamot_spike/`; output goes to `dist/smm2-dx_data/work/bergamot-spike`.
+- **Sources:** bergamot-translator v0.4.5 with its marian-dev, sentencepiece (builtin protobuf-lite), yaml-cpp, pathie-cpp, intgemm, onnxjs sgemm (Eigen, header only) and ssplit-cpp. About 190 translation units, about a minute to compile on this PC.
+- **Marian's "WASM compatible source" set**, built natively: no training code, no BLAS, no threads, no zlib.
+- **PCRE2 10.44** (C, BSD) for the sentence splitter. It is a new fetched piece.
+- **Windows fixes:** `aligned.h` used `posix_memalign` (switch to `_aligned_malloc` when `_WIN32`); pathie's `ifstream`/`ofstream` need libstdc++ (left out); `half_float/stdint.h` must not be on the include path; a few generated headers (`git_revision.h`, `project_version.h`, `build_info.cpp`, intgemm's config, sentencepiece's `config.h`); two stubs (sentencepiece training, `pcre2_jit_compile_8`).
+- **Not tried yet:** linking into the runtime (it is C, this is C++17 with libc++), running on the UI thread budget (translate on a background task or in small batches per frame), and the on-disk cache.
+- **Languages:** Mozilla's collection has about 58 languages into English and the same out of it, including ja, ko, zh-Hans, zh-Hant and the European ones. A pair that does not involve English has to pivot through English (two models). Text in the player's own language must be detected and left unmarked, so a language-detection step is still needed.
+
 ### dx-28 On-screen controller button view (input display)
 
 *Labels: menu-ui, controller, enhancement. Opened 2026-11-24.*
