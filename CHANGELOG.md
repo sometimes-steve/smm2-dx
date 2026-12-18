@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.1 "Plain Package" - 2026-12-18
+
+### New
+
+- **Set the game up from a `.nup`.** A `.nup` is one unencrypted file (made with the [NUP tool](https://github.com/a55uka/nup), `nup pack`) that holds the game and its
+  update together, so the game files need no `prod.keys` and no hactool. In the setup screen the file button is now "Add .nup / NSP / XCI..." and a chosen `.nup` is
+  checked by its header ("read without keys when set up", or "not a .nup (version 1)"); `--game <file.nup>` and `--source` take one too, and so does the
+  RecompLauncher entry (`recomplauncher.json` lists `.nup` first and has the 3.0.3 `main` build id to check it by). Setup reads the `.nup`'s table, takes the base game
+  and the newest update, has the program unpack them (`--unpack-nup`, `runtime/nup.c`, with the zstd it already has), checks every unpacked file against the SHA-256 in
+  the table, and then goes the same way as an NSP: the 3.0.3 build ids and hashes, the RomFS laid out, `setup.json`. A `.nup` without the update gets a plain message
+  that the update has to be in it. The names in a `.nup` are only labels: one that is not a plain file name (a path, `..`, a Windows device name such as `NUL`) is
+  refused. This is Xarishark's pull request #66, tried here on a `.nup` made from a real 3.0.3 dump, through the setup screen and `--prepare`.
+
+### Notes
+
+- `prod.keys` and the firmware are still needed with a `.nup`: the button icon font and the Miis come from the firmware. Only the game itself is not decrypted.
+- A `.nup` holds the ExeFS and RomFS only, so the Play Guide shows its usual "no offline manual" notice, as it does for extracted folders.
+- A separate update NSP is not added to a base-only `.nup`: the update has to be inside it. The files the update removes from the base game (four unused `Layout`
+  files) are still in the unpacked RomFS, as the NUP format layers an update over its base.
+
 ## 0.8.0 "Frame Check" - 2026-12-17
 
 ### New
