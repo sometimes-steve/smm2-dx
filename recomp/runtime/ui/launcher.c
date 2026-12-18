@@ -4,7 +4,8 @@
 // window, render loop and update check follow LAS Recomp's start screen (UPSTREAM.md).
 //
 //   1. Your game: Super Mario Maker 2 with the 3.0.3 update - folders of the decrypted, extracted ExeFS and RomFS,
-//      or NSP / XCI files (decrypted with prod.keys). games/smm2/setup.py checks the version (build ids and hashes of the player's
+//      NSP / XCI files (decrypted with prod.keys), or a .nup (unencrypted, unpacked by runtime/nup.c).
+//      games/smm2/setup.py checks the version (build ids and hashes of the player's
 //      own files against games/smm2/versions.py) and lays the files out in <data>/extracted.
 //   2. prod.keys and the firmware (the console's system NCAs): games/smm2/sysdata.py copies the button glyph font (the game
 //      crashes without it) into <data>/fonts, and the Mii face-part archive (MiiModel 0802) into
@@ -363,11 +364,17 @@ static void check_line(Check *c, int kind, const char *fmt, ...) {
 static void check_game_source(const char *p, Check *c) {
     if (file_exists(p)) {
         bool container = ends_with(p, ".nsp") || ends_with(p, ".xci");
-        if (container) {
+        if (ends_with(p, ".nup")) {  // (unencrypted: setup.py reads its table, this program unpacks it)
+            char magic[4] = {0};
+            FILE *f = fopen(p, "rb");
+            if (f) fread(magic, 1, 4, f), fclose(f);
+            c->ok = !memcmp(magic, "NUP\x01", 4);
+            check_text(c, c->ok ? ".nup - read without keys when set up" : "not a .nup (version 1): make it again with the NUP tool");
+        } else if (container) {
             c->ok = true;
             check_text(c, "NSP / XCI - decrypted with prod.keys when set up");
         } else {
-            check_text(c, "not an NSP / XCI file: add that, or the folder with the decrypted game (exefs and romfs)");
+            check_text(c, "not a .nup, NSP or XCI file: add that, or the folder with the decrypted game (exefs and romfs)");
         }
         return;
     }
@@ -866,6 +873,8 @@ static void *job_thread(void *arg) {
         for (int i = 0; i < g_cfg.game.n; i++) av_push(&a, "--source"), av_push(&a, g_cfg.game.v[i]);
         if (g_cfg.keys[0]) av_push(&a, "--keys"), av_push(&a, g_cfg.keys);
         if (t.hactool[0]) av_push(&a, "--hactool"), av_push(&a, t.hactool);
+        char self[1100];  // (a .nup: this program unpacks it, runtime/nup.c)
+        if (plat_exe_path(self, sizeof self)) av_push(&a, "--nup-tool"), av_push(&a, self);
         av_push(&a, "--out"), av_push(&a, root);
         snprintf(logf, sizeof logf, "%s" SEP "setup.log", logs);
         bool ran = run_script(0, &a, logf, 0, 0.2f);
@@ -1532,11 +1541,11 @@ void launcher_run(const char *root) {
                         SDL_ShowOpenFolderDialog(picked, (void *)(intptr_t)PICK_GAME, win, st, true);
                     }
                     igSameLine(0, -1);
-                    if (igButton("Add NSP / XCI...", IM_VEC2(0, 0))) {
+                    if (igButton("Add .nup / NSP / XCI...", IM_VEC2(0, 0))) {
                         char st[PATHLEN];
                         if (g_cfg.game.n == 0) snprintf(st, sizeof st, "%s", home_dir());
                         else dialog_start(g_cfg.game.v[g_cfg.game.n - 1], st, sizeof st);
-                        static const SDL_DialogFileFilter game_filter[] = {{"Game files", "nsp;xci"}, {"All files", "*"}};
+                        static const SDL_DialogFileFilter game_filter[] = {{"Game files", "nup;nsp;xci"}, {"All files", "*"}};
                         SDL_ShowOpenFileDialog(picked, (void *)(intptr_t)PICK_GAME, win, game_filter, 2, st, true);
                     }
                     igSameLine(0, -1);
@@ -1620,7 +1629,7 @@ void launcher_run(const char *root) {
             if (job == 0) {
                 igBeginGroup();
                 if (!can_start && !files_ready)
-                    igTextColored(WARN, "%s", g_cfg.game.n == 0 ? "Add your game: its NSP / XCI, or the folder with the decrypted files."
+                    igTextColored(WARN, "%s", g_cfg.game.n == 0 ? "Add your game: its .nup, NSP / XCI, or the folder with the decrypted files."
                                               : !games_ok ? "One of the game files or folders can't be used."
                                               : !ocwc.ok ? "Choose your OpenCourse World config (ocw-config.json)."
                                                          : "Choose prod.keys and the firmware: the fonts come from there.");
