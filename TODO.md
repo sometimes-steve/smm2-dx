@@ -20,7 +20,6 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - 💡 dx-10 Stream mode: play random viewer-submitted playlists
 - 💡 dx-11 Fast retry: skip the death animation and restart at once
 - 🟡 dx-12 Custom HUD: death counter, input display, timer and other stats in a level
-- 💡 dx-13 No-Skip Endless Mode
 - 💡 dx-14 In-Game Updating
 - 💡 dx-15 Record course plays and replay them with the same inputs
 - 💡 dx-16 Automatically back up saves and restore an earlier backup
@@ -524,12 +523,6 @@ Each element can be turned on or off on its own, and moved and resized.
 - [ ] No effect on frame rate worth measuring, and no change to how the game plays.
 
 **Status:** Feature proposal. First find where the game keeps deaths, the level timer and the level state, and decide which elements go in a first version (death counter, input display and timer). Related: #25 (Stats tab; its character and game style readings are reused here) and #27 (fast retry, which makes a death counter and attempt counter more useful).
-
-### dx-13 No-Skip Endless Mode
-
-*Labels: roadmap. Opened 2026-11-11.*
-
-An Endless Challenge mode where skipping courses is disabled.
 
 ### dx-14 In-Game Updating
 

@@ -873,7 +873,13 @@ static void fill_state(Cpu *c, uint8_t *s, uint32_t id, bool single) {
     uint64_t touch_b = 0;  // the on-screen controller (runtime/ui/touchpad.cpp)
     int32_t touch_lx = 0, touch_ly = 0;
     if (!menu) touchpad_state(&touch_b, &touch_lx, &touch_ly);
-    uint64_t b = menu ? script_buttons : ((key_buttons | pad_buttons | touch_b) & game_input_mask()) | script_buttons;
+    uint64_t b = script_buttons;
+    if (!menu) {  // (the mask holds for a test script's presses too)
+        extern void game_blocked_attempt(void);
+        uint64_t raw = key_buttons | pad_buttons | touch_b | script_buttons;
+        b = raw & game_input_mask();
+        if (raw & ~b) game_blocked_attempt();
+    }
     {   // (a mod's injected presses taken by the game's poll: Skip mode select's diagnostics count them)
         extern uint64_t g_test_buttons, g_test_buttons_until, renderer_present_count(void);
         extern uint64_t g_ms_test_seen;

@@ -39,6 +39,7 @@ Settings g_settings = {
     .show_clock = true,
     .show_endless_skips = true,
     .show_course_deaths = true,
+    .no_skip_endless = false,
     .menu_scale = 1.0f,
     .show_memory = false,
     .show_graphs = false,
@@ -117,6 +118,7 @@ void settings_load(void) {
         else if (!strcmp(key, "mute_in_background")) g_settings.mute_in_background = atoi(val) != 0;
         else if (!strcmp(key, "show_course_deaths")) g_settings.show_course_deaths = atoi(val) != 0;
         else if (!strcmp(key, "show_endless_skips")) g_settings.show_endless_skips = atoi(val) != 0;
+        else if (!strcmp(key, "no_skip_endless")) g_settings.no_skip_endless = atoi(val) != 0;
         else if (!strcmp(key, "show_clock")) g_settings.show_clock = atoi(val) != 0;
         else if (!strcmp(key, "show_fps")) g_settings.show_fps = atoi(val) != 0;
         else if (!strcmp(key, "menu_scale")) g_settings.menu_scale = (float)atof(val);
@@ -212,6 +214,7 @@ void settings_save(void) {
     fprintf(f, "show_fps = %d\n", g_settings.show_fps);
     fprintf(f, "show_course_deaths = %d\n", g_settings.show_course_deaths);
     fprintf(f, "show_endless_skips = %d\n", g_settings.show_endless_skips);
+    fprintf(f, "no_skip_endless = %d\n", g_settings.no_skip_endless);
     fprintf(f, "show_clock = %d\n", g_settings.show_clock);
     fprintf(f, "menu_scale = %.2f\n", g_settings.menu_scale);
     fprintf(f, "show_memory = %d\n", g_settings.show_memory);

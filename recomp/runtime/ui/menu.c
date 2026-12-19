@@ -1017,6 +1017,13 @@ static void tab_extras(void) {
                    "all-time total is on the Stats page. Applies at once.")) {
         settings_save();
     }
+    if (opt_toggle("No-skip Endless", &g_settings.no_skip_endless, true,
+                   "Turns skipping off in the Endless Challenge: holding Minus or holding and swiping the screen does nothing, so every course has to be cleared (or lost). "
+                   "A no-skip icon shows at the top centre while it is in force. Switching it on takes hold at once; switching it off "
+                   "waits until the next visit to the Endless Challenge (after a minute away from it), so a run cannot be made skippable "
+                   "part-way through.")) {
+        settings_save();
+    }
     opt_section("Courses");
     if (opt_toggle("Show course deaths", &g_settings.show_course_deaths, true,
                    "Shows how many times you have died in the course you are playing, as bold text at the top centre of the screen (next to "
@@ -2628,6 +2635,8 @@ static void game_overlay_draw(const uint8_t *img, int w, int h, bool full, uint6
 bool game_splash(float *progress, const char **what);
 bool game_launch_skipping(void);  // runtime/game_hooks.c
 bool game_endless_playing(void);  // runtime/game_hooks.c (SMM2: games/smm2/mods/endless_skips.c)
+bool game_endless_noskip(void);  // runtime/game_hooks.c (SMM2: games/smm2/mods/endless_skips.c)
+float game_endless_noskip_shake(void);  // runtime/game_hooks.c
 int game_endless_skips(void);     // runtime/game_hooks.c
 bool game_course_deaths(unsigned *deaths);  // runtime/game_hooks.c (SMM2: games/smm2/mods/course_deaths.c)
 // A line of text centred across the screen at *y, which moves down past it
@@ -2735,7 +2744,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
     }
     if (perf_capture_finished_once()) menu_notice("Benchmark finished. The menu's Debug page has the results.", 12);
     g_drew = false;
-    if (!open && !kbd && !g_settings.show_fps && !g_settings.show_memory && !g_settings.show_graphs && perf_capture_state(NULL, NULL) != PERF_RUNNING && !(g_settings.show_recomp_version && game_launch_skipping()) && !(g_settings.show_endless_skips && game_endless_playing()) && !g_settings.show_course_deaths && !ov_img && !splash && !touchpad_visible() && !notice_active()) {
+    if (!open && !kbd && !g_settings.show_fps && !g_settings.show_memory && !g_settings.show_graphs && perf_capture_state(NULL, NULL) != PERF_RUNNING && !(g_settings.show_recomp_version && game_launch_skipping()) && !((g_settings.show_endless_skips || game_endless_noskip()) && game_endless_playing()) && !g_settings.show_course_deaths && !ov_img && !splash && !touchpad_visible() && !notice_active()) {
         if (g_inited) { pthread_mutex_lock(&q_lock); q_count = 0; pthread_mutex_unlock(&q_lock); }
         return;
     }
@@ -2814,7 +2823,8 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         char labels[2][16], nums[2][16];
         int icon_of[2], nl = 0;
         unsigned deaths;
-        if (g_settings.show_endless_skips && game_endless_playing() && !open) icon_of[nl] = HUD_ICON_SKIP, snprintf(labels[nl], sizeof labels[0], "Skips"), snprintf(nums[nl++], sizeof nums[0], "%d", game_endless_skips());
+        if (game_endless_noskip() && game_endless_playing() && !open) icon_of[nl] = HUD_ICON_NOSKIP, snprintf(labels[nl], sizeof labels[0], "No skip"), nums[nl++][0] = 0;
+        else if (g_settings.show_endless_skips && game_endless_playing() && !open) icon_of[nl] = HUD_ICON_SKIP, snprintf(labels[nl], sizeof labels[0], "Skips"), snprintf(nums[nl++], sizeof nums[0], "%d", game_endless_skips());
         if (g_settings.show_course_deaths && !open && game_course_deaths(&deaths)) icon_of[nl] = HUD_ICON_DEATHS, snprintf(labels[nl], sizeof labels[0], "Deaths"), snprintf(nums[nl++], sizeof nums[0], "%u", deaths);
         if (nl) {
             ImDrawList *dl = igGetForegroundDrawList_Nil();
@@ -2828,18 +2838,20 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
             char fallback[2][40];
             for (int li = 0; li < nl; li++) {
                 ImVec2 sz;
-                snprintf(fallback[li], sizeof fallback[0], "%s: %s", labels[li], nums[li]);
+                snprintf(fallback[li], sizeof fallback[0], nums[li][0] ? "%s: %s" : "%s", labels[li], nums[li]);
                 if (mf) icon[li] = hud_icon(icon_of[li], (int)isz);
                 igCalcTextSize(&sz, mf ? labels[li] : fallback[li], NULL, false, -1.0f);
                 nw[li] = mf ? numfont_width(nums[li], nh) : 0;
-                w[li] = mf ? (icon[li] ? isz : sz.x * size / igGetFontSize()) + in + nw[li] : sz.x * size / igGetFontSize();
+                w[li] = mf ? (icon[li] ? isz : sz.x * size / igGetFontSize()) + (nums[li][0] ? in : 0) + nw[li] : sz.x * size / igGetFontSize();
                 total += w[li] + (li ? gap : 0);
             }
             float x = (io->DisplaySize.x - total) * 0.5f;
             for (int li = 0; li < nl; li++) {
                 float lead = 0;  // (the icon, or the name where there is no icon, before the count)
                 if (mf && icon[li]) {
-                    ImDrawList_AddImage(dl, (ImTextureID)icon[li], IM_VEC2(x, row - isz * 0.5f), IM_VEC2(x + isz, row + isz * 0.5f), IM_VEC2(0, 0), IM_VEC2(1, 1), IM_COL32(255, 255, 255, 255));
+                    float sk = icon_of[li] == HUD_ICON_NOSKIP ? game_endless_noskip_shake() : 0;  // (a blocked skip: the icon shakes from side to side and turns red, then settles)
+                    float dx = sk * isz * 0.18f * sinf(sk * 25.0f);
+                    ImDrawList_AddImage(dl, (ImTextureID)icon[li], IM_VEC2(x + dx, row - isz * 0.5f), IM_VEC2(x + dx + isz, row + isz * 0.5f), IM_VEC2(0, 0), IM_VEC2(1, 1), IM_COL32(255, (int)(255 - 150 * sk), (int)(255 - 150 * sk), 255));
                     lead = isz;
                 } else {
                     const char *t = mf ? labels[li] : fallback[li];
@@ -2854,7 +2866,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
                     ImDrawList_AddText_FontPtr(dl, font, size, IM_VEC2(x + size * 0.045f, ty), IM_COL32(255, 255, 255, 255), t, NULL, 0.0f, NULL);
                     lead = sz.x * size / igGetFontSize();
                 }
-                if (mf) numfont_draw(dl, x + lead + in, row - nh * 0.5f, nh, nums[li], IM_COL32(255, 255, 255, 255));
+                if (mf && nums[li][0]) numfont_draw(dl, x + lead + in, row - nh * 0.5f, nh, nums[li], IM_COL32(255, 255, 255, 255));
                 x += w[li] + gap;
             }
         }

@@ -38,6 +38,7 @@ typedef struct {
     bool show_fps;
     bool show_course_deaths;  // SMM2, Extras tab: a text overlay with the player's deaths in the course being played (mods/course_deaths.c)
     bool show_endless_skips;  // SMM2, Extras tab: a text overlay with the skip count while the Endless Challenge is played (mods/endless_skips.c)
+    bool no_skip_endless;  // SMM2, Extras tab: Minus does nothing in the Endless Challenge, so no course can be skipped (mods/endless_skips.c)
     bool show_clock;  // the menu footer shows the local time of day: ui/clock.h
     float menu_scale;  // General tab > Menu size: the in-game menu's size relative to its default (1 = 100%)
     bool show_memory;  // the app's memory use in the corner (menu.mm, platform.h plat_memory_used)

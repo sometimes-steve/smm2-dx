@@ -138,14 +138,15 @@ static void fill_touch(Cpu *c, int n) {
     if (!first++) LOG("[touch] the game reads the touch screen (%d touches per sample)\n", n);
     memset(out, 0, 16 + 0x28 * (size_t)n);
     extern bool game_overlay_captured(void);
-    bool hidden = game_overlay_captured();  // a host screen covering the game takes the touches (they free as usual)
+    extern bool game_touch_blocked(void);
+    bool hidden = game_overlay_captured() || game_touch_blocked();  // a host screen covering the game takes the touches (they free as usual); so does a game's rule (SMM2: No-skip Endless)
     pthread_mutex_lock(&lock);
     *(int64_t *)out = ++sampling;
     int k = 0;
     for (int i = 0; i < MAX_TOUCH && k < n; i++) {
         Touch *t = &touches[i];
         if (!t->id) continue;
-        if (hidden) { t->started = 0; if (t->ended) t->id = 0; continue; }
+        if (hidden) { if (t->started && !game_overlay_captured()) { extern void game_blocked_attempt(void); game_blocked_attempt(); } t->started = 0; if (t->ended) t->id = 0; continue; }
         uint8_t *s = out + 16 + 0x28 * k++;
         *(uint32_t *)(s + 8) = (t->started ? 1u : 0u) | (t->ended ? 2u : 0u);
         *(uint32_t *)(s + 12) = t->finger;

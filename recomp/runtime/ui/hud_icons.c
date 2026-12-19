@@ -16,12 +16,15 @@ static const char deaths_svg[] = {
 static const char skip_svg[] = {
 #embed "icons/skip.svg"
     , 0};
+static const char noskip_svg[] = {
+#embed "icons/no-skip-endless.svg"
+    , 0};
 
 enum { SIZES = 6 };
-static struct { int px; uint64_t tex; } made[2][SIZES];
+static struct { int px; uint64_t tex; } made[3][SIZES];
 
 uint64_t hud_icon(int which, int px) {
-    if (which < 0 || which > 1 || px < 8) return 0;
+    if (which < 0 || which > 2 || px < 8) return 0;
     px = (px + 15) & ~15;
     int free_slot = -1;
     for (int i = 0; i < SIZES; i++) {
@@ -29,7 +32,7 @@ uint64_t hud_icon(int which, int px) {
         if (!made[which][i].px && free_slot < 0) free_slot = i;
     }
     if (free_slot < 0 || px > 512) return 0;  // (a window being dragged to every size: no more than a few are made)
-    const char *src = which == HUD_ICON_DEATHS ? deaths_svg : skip_svg;
+    const char *src = which == HUD_ICON_DEATHS ? deaths_svg : which == HUD_ICON_NOSKIP ? noskip_svg : skip_svg;
     char *copy = strdup(src);  // (nanosvg edits the text it parses)
     NSVGimage *img = copy ? nsvgParse(copy, "px", 96.0f) : NULL;
     NSVGrasterizer *r = img ? nsvgCreateRasterizer() : NULL;

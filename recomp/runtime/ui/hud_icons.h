@@ -3,7 +3,7 @@
 #pragma once
 #include <stdint.h>
 
-enum { HUD_ICON_DEATHS, HUD_ICON_SKIP };
+enum { HUD_ICON_DEATHS, HUD_ICON_SKIP, HUD_ICON_NOSKIP };
 
 // An ImGui texture id of the icon drawn px x px (0 if it could not be made). Made once for each size (rounded up to a multiple of 16).
 uint64_t hud_icon(int which, int px);

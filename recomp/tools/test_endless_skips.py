@@ -34,7 +34,8 @@ class EndlessSkips(unittest.TestCase):
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
         ini = tmp / 'smm2.ini'  # (so the test never writes the player's own settings)
         src = autoplay.DIST / 'smm2-dx_data' / 'smm2.ini'
-        ini.write_text(src.read_text() if src.exists() else '')
+        text = src.read_text() if src.exists() else ''
+        ini.write_text(re.sub(r'(?m)^no_skip_endless = .*\n', '', text) + '\nno_skip_endless = 0\n')  # (the player's own No-skip Endless must not block these skips)
         g.launch(hidden=True, to_course_world=True, replace=True, extra_env={'LARECOMP_SETTINGS': str(ini)})
         try:
             g.do('right down a wait:4 a wait:12 a')  # Endless Challenge, New Game or Continue, the map, Play
@@ -55,6 +56,33 @@ class EndlessSkips(unittest.TestCase):
             self.assertEqual(total(), before + 2)
             log = autoplay.LOG.read_text(errors='replace')  # (the game loads the course a skip brings, takes it down and plays it again: not a death)
             self.assertNotIn('[mod] course death:', log, 'a skip was counted as a death')
+        finally:
+            g.stop()
+
+
+class NoSkipEndless(unittest.TestCase):
+    def test_minus_hold_does_not_skip(self):
+        """With no_skip_endless = 1 the visit starts with skipping off: a long hold of Minus counts no skip and the log has no `endless skip` line."""
+        g = autoplay.Game()
+        before = total()
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        ini = tmp / 'smm2.ini'
+        src = autoplay.DIST / 'smm2-dx_data' / 'smm2.ini'
+        text = src.read_text() if src.exists() else ''
+        ini.write_text(re.sub(r'(?m)^no_skip_endless = .*\n', '', text) + '\nno_skip_endless = 1\n')
+        g.launch(hidden=True, to_course_world=True, replace=True, extra_env={'LARECOMP_SETTINGS': str(ini)})
+        try:
+            g.do('right down a wait:4 a wait:12 a')
+            g.live('endless-live', timeout=180, min_bytes=100000)
+            g.wait(r'\[mod\] endless course: playing', 60)
+            time.sleep(5)
+            g.hold('minus', 3.5)
+            time.sleep(8)
+            log = g.log()
+            self.assertNotIn('[mod] endless skip', log, 'Minus skipped a course with No-skip Endless on')
+            self.assertIn('[mod] no-skip endless: a skip was blocked', log, 'no notice for the blocked press')
+            self.assertEqual(total(), before)
         finally:
             g.stop()
 

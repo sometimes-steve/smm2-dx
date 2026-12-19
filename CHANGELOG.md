@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.1 "Full Commitment" - 2026-12-19
+
+### New
+
+- **No-skip Endless (dx-13).** A new switch in Extras (off by default) turns skipping off in the Endless Challenge: holding Minus, or holding and swiping the screen, does
+  nothing there, so every course has to be cleared or lost. While it is in force a no-skip icon (the skip symbol with a red slash) shows at the top centre, on the row of the
+  game's score and timer, in place of the skip counter (it shows even if Show Endless skips is off). Pressing Minus or touching the screen makes the icon shake and turn red for
+  half a second. Switching it on takes hold at once; switching it off waits until the next visit to the Endless Challenge (after a minute away from it), so a run cannot be
+  made skippable part-way through.
+  - It works by keeping the Minus button and the touch screen (and the mouse as a finger) from the game in an Endless course (`game_input_mask`, `game_touch_blocked`), not by
+    cutting into the game's skip step, so a skip is never left half done. The touch screen does nothing in an Endless course while it is in force.
+
+### Notes
+
+- A course that cannot be cleared has to be played out: there is no way to skip it with this on.
+- `recomp/tools/test_endless_skips.py` now has a test that Minus does not skip with the switch on (and logs the blocked press), and its normal skip test runs with the switch off.
+
 ## 0.9.0 "Lost in Translation" - 2026-12-18
 
 ### New

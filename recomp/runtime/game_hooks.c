@@ -109,12 +109,16 @@ WEAK bool game_course_deaths(unsigned *deaths) { (void)deaths; return false; }
 // game_course_code: the player is in a course right now (the menu may be open over it): true, and its Course ID "AAA-BBB-CCC" (SMM2: the Extras
 // page's View Course on Wizul.us)
 WEAK bool game_course_code(char out[12]) { (void)out; return false; }
+WEAK bool game_endless_noskip(void) { return false; }  // (No-skip Endless is in force for this visit to the Endless Challenge: the overlay's icon)
 WEAK int game_endless_skips(void) { return 0; }  // (the skips since the Endless Challenge was entered)
 // game_input_blocked: the player's keyboard, mouse, touch and controller buttons do nothing for now (a game drives its own
 // start with presses of its own, and a stray one spoils it: Skip mode select): runtime/hle/input.c input_user_blocked.
 WEAK bool game_input_blocked(void) { return false; }
 WEAK bool game_overlay_captured(void) { return false; }
 WEAK uint64_t game_input_mask(void) { return ~0ull; }
+WEAK void game_blocked_attempt(void) {}  // the player pressed a button, or touched the screen, that game_input_mask / game_touch_blocked kept from the game (SMM2: No-skip Endless)
+WEAK float game_endless_noskip_shake(void) { return 0; }  // 1 just after such an attempt, falling to 0 within half a second: the overlay's no-skip icon shakes
+WEAK bool game_touch_blocked(void) { return false; }  // the touch screen (and the mouse as a finger) reaches the game as no touches for now (No-skip Endless): runtime/hle/touch.c
 // the game's mixed audio (interleaved stereo float) just before it is played: a host screen's sounds go in here
 WEAK void game_audio_mix(float *stereo, int n, int rate) { (void)stereo, (void)n, (void)rate; }  // (the player's buttons a host screen keeps from the game)
 
