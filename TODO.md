@@ -19,7 +19,7 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - 💡 dx-09 Nextendo Network online support
 - 💡 dx-10 Stream mode: play random viewer-submitted playlists
 - 💡 dx-11 Fast retry: skip the death animation and restart at once
-- 💡 dx-12 Custom HUD: death counter, input display, timer and other stats in a level
+- 🟡 dx-12 Custom HUD: death counter, input display, timer and other stats in a level
 - 💡 dx-13 No-Skip Endless Mode
 - 💡 dx-14 In-Game Updating
 - 💡 dx-15 Record course plays and replay them with the same inputs
@@ -486,6 +486,10 @@ A **Fast Retry** option: when you die, the game skips the death animation and th
 ### dx-12 Custom HUD: death counter, input display, timer and other stats in a level
 
 *Labels: menu-ui. Opened 2026-11-11.*
+
+#### Status (2026-12-18): the death counter exists
+
+Done: Extras > Show course deaths (a death counter in a level, kept per course on this device) and Show Endless skips, drawn on the row of the game's own score and timer (see CHANGELOG). Still to do: the input display, the timer, the attempt counter, the other stats, and the HUD page with positions, sizes and layout.
 
 #### Goal
 A **custom HUD**: an overlay drawn over the game while you are in a level, with the numbers a player or streamer wants on screen. A death counter, an input display and a timer to begin with, plus other stats that can be switched on one by one. Useful for hard courses, speedrun practice, and streams, where today the only options are a separate overlay program or reading the numbers off a recording.
