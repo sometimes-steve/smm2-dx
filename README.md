@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/hero.svg" alt="smm2-dx: Super Mario Maker 2, as a normal Windows program. Play online with OpenCourse World." width="100%">
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/hero.svg?raw=true" alt="smm2-dx: Super Mario Maker 2, as a normal Windows program. Play online with OpenCourse World." width="100%">
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@ hard to follow. **smm2-dx does the opposite and stays small on purpose.** It doe
 making that one thing comfortable to use every day.
 
 <p align="center">
-  <img src="docs/images/focus.svg" alt="One game (Super Mario Maker 2 3.0.3), one platform (Windows 10 and 11), one online service (OpenCourse World)" width="100%">
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/focus.svg?raw=true" alt="One game (Super Mario Maker 2 3.0.3), one platform (Windows 10 and 11), one online service (OpenCourse World)" width="100%">
 </p>
 
 Doing less means less code, and code that does what it says and is easier to keep working. Anything that doesn't serve
@@ -46,7 +46,7 @@ those three things stays out.
 ## How it works
 
 <p align="center">
-  <img src="docs/images/how-it-works.svg" alt="Step 1: you bring your own copy of the game. Step 2: smm2-dx sets it up. Step 3: double-click and play." width="100%">
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/how-it-works.svg?raw=true" alt="Step 1: you bring your own copy of the game. Step 2: smm2-dx sets it up. Step 3: double-click and play." width="100%">
 </p>
 
 The game itself is never included here, and never will be. A setup screen on first start asks for your own files and does
@@ -55,7 +55,7 @@ the awkward parts (unpacking the game and your keys) for you.
 ## What you get on top of the game
 
 <p align="center">
-  <img src="docs/images/features.svg" alt="Course Search, Your Stats, Leaderboards, Mii Editor, On-Screen Counters, Mods, Flags and Clean Names, Skip the Waiting" width="100%">
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/features.svg?raw=true" alt="Course Search, Your Stats, Leaderboards, Mii Editor, On-Screen Counters, Mods, Flags and Clean Names, Skip the Waiting" width="100%">
 </p>
 
 The menu is part of the game: press **F1** (or Esc) to open it, and Q / E to flip between tabs.
