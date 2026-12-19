@@ -1,12 +1,13 @@
 # TODO
 
-Ideas and planned work for smm2-dx. This is where they live: GitHub issues are for bugs and requests from other people. When an item is done, take it out
-of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...). A new item gets the next number, and a number is never used twice, so
-`CHANGELOG.md` and commit messages can cite one (`dx-12`) after the item has left this file. The items below keep the text they were first written with.
+Ideas and planned work for smm2-dx. This is where they live: GitHub issues are for bugs and requests from other people. When an item is done, it is described in
+`CHANGELOG.md` and stays here: marked ✅ in the contents and moved to the Done section at the end, with the release that finished it. Every item has an ID (`dx-01`...). A new item
+gets the next number, and a number is never used twice, so `CHANGELOG.md` and commit messages can cite one (`dx-13`). The items keep the text they were first written with (a long one
+that is done may be cut to a summary).
 
 ## Contents
 
-💡 idea · 🟡 in progress (part of it shipped) · ⏸️ on hold
+💡 idea · 🟡 in progress (part of it shipped) · ⏸️ on hold · ✅ done
 
 - 💡 dx-01 Make OCW course loading reliable and responsive on Windows
 - 💡 dx-02 Add a searchable personal course library with favorites and a play-later list
@@ -20,6 +21,7 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 - 💡 dx-10 Stream mode: play random viewer-submitted playlists
 - 💡 dx-11 Fast retry: skip the death animation and restart at once
 - 🟡 dx-12 Custom HUD: death counter, input display, timer and other stats in a level
+- ✅ dx-13 No-Skip Endless Mode
 - 💡 dx-14 In-Game Updating
 - 💡 dx-15 Record course plays and replay them with the same inputs
 - 💡 dx-16 Automatically back up saves and restore an earlier backup
@@ -1236,3 +1238,11 @@ The benchmark reports frame time and busy time, which tell a player whether the 
 - [ ] The report names the shader preparation's state at the start and end of a run.
 
 **Status:** Feature proposal.
+
+## Done
+
+### dx-13 No-Skip Endless Mode
+
+*Labels: roadmap. Opened 2026-11-11. Done in 0.9.1 "Full Commitment" (see `CHANGELOG.md`).*
+
+An Endless Challenge mode where skipping courses is disabled.
