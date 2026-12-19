@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.0 "Lost in Translation" - 2026-12-18
+
+### New
+
+- **Auto Translate, Experimental (dx-27).** A new switch in Extras translates Japanese course text into English (the language set in Settings > General) on your own PC, with
+  Bergamot, the engine behind Firefox's built-in translation. Nothing you read is sent anywhere. It is off by default. The first time it is switched on, the Japanese model
+  (about 55 MB) is downloaded from Mozilla's Firefox Translations models, checked against a fixed SHA-256 and loaded, with a spinning circle meanwhile; loading can make the game
+  stutter briefly, once per run. The model is loaded when the game starts if the switch is on, and a **Translation Model** row appears to delete it again (that also turns the
+  switch off).
+  - In the game's own Course World lists (Hot, Popular, New and the searches) the title of a Japanese course is replaced by its English translation, marked `[文A]` in front,
+    and its description is marked `[Auto-translated]`. The server's answer is rewritten as it arrives (`runtime/services/nextr.h`), so it works on the game's own screens.
+    Text that is not translated (English, Spanish and so on, or anything the model leaves as it was) carries no mark.
+  - On this menu's Search tab (Find), a "Name (machine translated)" row sits under the course's own name.
+  - It is built in only with `build-helper.cmd --translate` (the release zip is made with it); without it the Extras row says it is not in the build.
+
+### Notes
+
+- Japanese to English only for now. Chinese-only titles go to the Japanese model, so they come out rougher. Comments, maker names and profiles, the course page and other languages are
+  not translated yet (dx-27 stays in `TODO.md` for them).
+- A list the server sends in several network packets is put back into the same number of packets: if the translated text is too long for that, some titles stay as they were.
+  A list fetched before the model has loaded stays Japanese until the game fetches it again (the refresh button).
+- The model's licence has not been checked yet; the program downloads it from Mozilla and does not ship it.
+- The Ultrawide tooltip no longer asks for reports on GitHub issue 68.
+- `recomp/tools/test_course_titles.py` tests the title rewriting; `recomp/tools/bergamot_spike.py` builds Bergamot with the project's zig.
+
 ## 0.8.1 "Plain Package" - 2026-12-18
 
 ### New

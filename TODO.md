@@ -1005,6 +1005,12 @@ Follow-up to #53, closed by [v0.7.6](https://github.com/sometimes-steve/smm2-dx/
 
 *Labels: none. Opened 2026-11-23.*
 
+#### Status (2026-12-18): first part shipped in 0.9.0 as Experimental
+
+Done: offline Bergamot in the runtime, Japanese to English, model download pinned by sha256, an Extras switch (off by default) and a Translation Model delete row, course titles and descriptions in Course World's lists marked `[文A]` / `[Auto-translated]`, the Search tab's name. See CHANGELOG 0.9.0.
+
+Still to do: comments, maker names and profiles, the course page and the other screens that show course text; other languages (ko, zh, ru; `recomp/tools/gen_translate_manifest.py` lists the pairs); text in the player's own language detected for Latin scripts; the original shown beside the translation on the game's lists (the title has no room); the model licence checked; colour for the mark (the game draws the text itself).
+
 Translate text from other languages automatically, so players can read what other makers wrote.
 
 #### What to translate
