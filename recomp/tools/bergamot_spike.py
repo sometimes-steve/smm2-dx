@@ -24,7 +24,7 @@ T = M / '3rd_party'
 ZIG = REPO / 'dist' / 'smm2-dx_data' / 'work' / 'zig' / 'zig.exe'
 OBJ = HERE / 'obj'
 GEN = HERE / 'gen'
-os.environ['ZIG_GLOBAL_CACHE_DIR'] = str(HERE / 'zig-cache')
+os.environ.setdefault('ZIG_GLOBAL_CACHE_DIR', str(HERE / 'zig-cache'))  # (build.py's own cache when it imports this)
 TARGET = 'x86_64-windows-gnu'
 
 
@@ -113,9 +113,48 @@ INCS = [GEN, GEN / 'spm', GEN / 'pcre2inc', M, T, T / 'sentencepiece', T / 'sent
 FLAGS = ['-O2', '-w', '-flax-vector-conversions', '-fno-strict-aliasing', '-msse4.1', '-mssse3']
 
 
+def obj_of(src):
+    return OBJ / (str(src.relative_to(HERE)).replace('\\', '_').replace('/', '_').replace(':', '') + '.o')
+
+
+def flags_of(src):
+    """The compiler driver ('c++' or 'cc') and the flags for one of sources()."""
+    c = src.suffix == '.c'
+    incs = INCS
+    if c or 'pcre2' in src.name:
+        incs = [GEN / 'pcre2', HERE / 'pcre2-dl' / 'pcre2-10.44' / 'src', GEN / 'pcre2inc']
+    return ('cc' if c else 'cxx'), ([] if c else ['-std=c++17']) + FLAGS + DEFS + ['-I' + fwd(i) for i in incs]
+
+
+def fwd(p):
+    return str(p).replace('\\', '/')
+
+
+def wrapper_flags():
+    """Flags for runtime/translate_bergamot.cpp, which includes Bergamot's headers."""
+    return ['-std=c++17'] + FLAGS + DEFS + ['-I' + fwd(i) for i in INCS] + ['-DSMM2DX_BERGAMOT=1']
+
+
+def is_ready():
+    return (BT / 'src').exists() and (HERE / 'pcre2-dl' / 'pcre2-10.44').exists() and (GEN / 'spm' / 'config.h').exists()
+
+
+def library_units():
+    """(source, object, kind, flags) for every file of the Bergamot library, for build.py's incremental compiles."""
+    generate()
+    out = []
+    for s in sources():
+        kind, flags = flags_of(s)
+        out.append((s, obj_of(s), kind, flags))
+    for n in ('stubs.cpp',):
+        kind, flags = flags_of(SRC / n)
+        out.append((SRC / n, OBJ / (n + '.o'), kind, flags))
+    return out
+
+
 def compile_one(src):
     ext = src.suffix
-    o = OBJ / (str(src.relative_to(HERE)).replace('\\', '_').replace('/', '_').replace(':', '') + '.o')
+    o = obj_of(src)
     if o.exists() and o.stat().st_mtime > src.stat().st_mtime:
         return src, o, None
     cmd = [str(ZIG), 'c++' if ext != '.c' else 'cc', '-target', TARGET] + (['-std=c++17'] if ext != '.c' else []) + FLAGS + DEFS
@@ -139,7 +178,7 @@ def setup():
     import shutil, tarfile
     HERE.mkdir(parents=True, exist_ok=True)
     if not BT.exists():
-        subprocess.run(['git', 'clone', '--depth', '1', '--recurse-submodules', '--shallow-submodules', '-j8',
+        subprocess.run(['git', 'clone', '--depth', '1', '--branch', 'v0.4.5', '--recurse-submodules', '--shallow-submodules', '-j8',
                         'https://github.com/browsermt/bergamot-translator', str(BT)], check=True)
     dl = HERE / 'pcre2-dl'
     if not (dl / 'pcre2-10.44').exists():
@@ -221,4 +260,5 @@ def main():
         link([OBJ / (str(x.relative_to(HERE)).replace('\\', '_').replace('/', '_').replace(':', '') + '.o') for x in srcs])
 
 
-main()
+if __name__ == '__main__':
+    main()

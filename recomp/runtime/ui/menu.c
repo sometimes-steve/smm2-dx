@@ -30,6 +30,7 @@
 #include "webview.h"
 #include "../support_report.h"
 #include "../text_utf.h"
+#include "../translate.h"
 bool vk_imgui_backend_init(void);  // runtime/nvn/vulkan/imgui_glue.c
 
 #include "../game_rows.h"
@@ -787,8 +788,8 @@ static void tab_display(void) {
     opt_toggle("Hide Mouse Cursor", &g_settings.hide_cursor, true, "Hides the mouse cursor over the game while this menu is closed.");
     opt_toggle("Ultrawide (experimental)", &g_settings.ultrawide, false,
                "Fills a 21:9 or 32:9 window with the game instead of leaving black bars at the sides. Experimental: the "
-               "view may look stretched, and objects at the edges of the screen may pop in. Please report what you see "
-               "on GitHub issue 68. Off: the game's own 16:9 with bars.");
+               "view may look stretched, and objects at the edges of the screen may pop in. "
+               "Off: the game's own 16:9 with bars.");
 
     }
     if (opt_section_fold("Rendering")) {
@@ -959,6 +960,53 @@ static void tab_general(void) {
 
 bool game_course_code(char out[12]);  // runtime/game_hooks.c (SMM2: games/smm2/mods/course_deaths.c)
 
+// Auto translate (dx-27, Experimental): the switch on the Extras page. What it translates (so far the Search tab's course name) is into the language
+// set in Settings > General > Language, with a model on this PC (runtime/translate.h), and is always shown marked as machine translated.
+static void extras_translate(void) {
+    opt_section("Auto Translate (Experimental)");
+    if (!translate_built_in()) {
+        opt_action("Auto Translate", "Not in this build",
+                   "Experimental. This build was made without the translator. Build with build-helper.cmd --translate to try it. When it is built in, "
+                   "it translates on this PC: no online service is used for your text and nothing you read leaves this computer.", false);
+        return;
+    }
+    char desc[1400];
+    snprintf(desc, sizeof desc,
+             "Experimental. Translates Japanese course titles and descriptions in Course World's lists (marked [文A] and [Auto-translated]) and the Search tab's course "
+             "name into %s, the Settings > General language. Japanese to English only for now. It runs on this PC. The first time it downloads "
+             "a model (about 55 MB) from Mozilla, and loading it can briefly stutter the game once per run. Translations can be wrong.", settings_language_name());
+    if (opt_toggle("Auto Translate", &g_settings.auto_translate, false, desc)) {
+        settings_save();
+        if (g_settings.auto_translate) translate_enable();
+    }
+    TranslateStatus st;
+    translate_status(&st);
+    unsigned long long bytes = translate_model_bytes();
+    if (bytes && !st.busy) {
+        char val[32];
+        snprintf(val, sizeof val, "Remove (%.0f MB)", bytes / 1048576.0);
+        if (opt_action("Translation Model", val,
+                       "Deletes the downloaded translation model from this PC and turns Auto Translate off. It is downloaded again (about 55 MB) if "
+                       "you switch Auto Translate on again.", false)) {
+            if (translate_clear()) {
+                g_settings.auto_translate = false;
+                settings_save();
+            }
+        }
+    }
+    if (!g_settings.auto_translate || (!st.busy && !st.error[0])) return;
+    char line[300];
+    if (st.busy && st.total) snprintf(line, sizeof line, "%s: %.0f of %.0f MB", st.text, st.done / 1048576.0, st.total / 1048576.0);
+    else if (st.busy) snprintf(line, sizeof line, "%s", st.text[0] ? st.text : "Getting ready");
+    else snprintf(line, sizeof line, "%s", st.error);
+    ImVec2 o;
+    float fs = igGetFontSize();
+    float w = opt_block(fs * 1.6f, &o);  // (the status, level with the rows' labels; the spinning circle at the right end while a model is fetched or loaded)
+    ImDrawList *dl = igGetWindowDrawList();
+    ImDrawList_AddText_Vec2(dl, IM_VEC2(o.x, o.y + fs * 0.2f), st.error[0] && !st.busy ? IM_COL32(235, 120, 100, 255) : menu_muted(), line, NULL);
+    if (st.busy) ui_spin(dl, o.x + w - fs * 0.5f, o.y + fs * 0.8f, fs * 0.32f, menu_muted(), (float)(SDL_GetTicks() / 1000.0 * 5.0));
+}
+
 // The Extras page: small additions to the game that are off until asked for
 static void tab_extras(void) {
     opt_flat_begin("##extras", igGetFontSize() / 34);
@@ -1042,6 +1090,7 @@ static void tab_extras(void) {
                    "appear. On: it is replaced by a generated Mii that stays the same for that player until the app closes. Off: shown as "
                    "OpenCourse World sends it. Your own Mii is never changed. Applies to players the game loads from now "
                    "on.")) settings_save();
+    extras_translate();
     opt_section("On-screen info");
     opt_toggle("Show FPS", &g_settings.show_fps, false, "Shows the frame rate in the top right corner.");
     opt_toggle("Show Clock", &g_settings.show_clock, true,
@@ -1252,7 +1301,19 @@ static void search_find(void) {
         igCalcTextSize(&sz, err, NULL, false, wrap);
         eh = sz.y + fs * 0.2f;
     }
-    int rows = 1 + (rs == 2 ? (r.title[0] != 0) + (r.owner[0] != 0) + 5 : rs == 1 || rs == 3 ? 1 : 0);  // (Course List, then the pick)
+    // (Auto Translate: the course name in the General language, asked for once per course)
+    static char tr_id[12], tr_lang[8], tr_text[300];
+    static bool tr_have, tr_on;
+    static unsigned tr_epoch;
+    if (rs == 2 && r.title[0] && (strcmp(tr_id, r.id) || strcmp(tr_lang, settings_language()) || tr_on != g_settings.auto_translate || tr_epoch != translate_epoch())) {
+        tr_on = g_settings.auto_translate;
+        tr_epoch = translate_epoch();
+        snprintf(tr_id, sizeof tr_id, "%s", r.id);
+        snprintf(tr_lang, sizeof tr_lang, "%s", settings_language());
+        tr_have = translate_for_display(r.title, tr_text, sizeof tr_text);
+    }
+    bool show_tr = rs == 2 && r.title[0] && tr_have && g_settings.auto_translate && !strcmp(tr_id, r.id);
+    int rows = 1 + (rs == 2 ? (r.title[0] != 0) + show_tr + (r.owner[0] != 0) + 5 : rs == 1 || rs == 3 ? 1 : 0);  // (Course List, then the pick)
     float iw = (av.x - fs * 1.4f) * 0.7f, ih = iw * 9.0f / 16.0f;  // (the picture: 70% of the box)
     float h = rows_h(fs, rows) + fs * 1.8f * (rs == 2 ? 2 : 1) + eh + (rs == 2 ? ih + fs * 0.3f + fs * 1.5f : 0);
     Card c = card_begin("Find", h);
@@ -1289,6 +1350,7 @@ static void search_find(void) {
         c.y += ih + fs * 0.3f;
         card_row(&c, "Course ID", r.id);
         if (r.title[0]) card_row(&c, "Name", r.title);
+        if (show_tr) card_row(&c, "Name (machine translated)", tr_text);  // (marked, with the original just above it)
         if (r.owner[0]) card_row(&c, "Maker", r.owner);
         snprintf(v, sizeof v, "%s, %s", r.style < 5 ? sn[r.style] : "?", r.theme < 10 ? search_themes[r.theme + 1] : "?");
         card_row(&c, "Style", v);

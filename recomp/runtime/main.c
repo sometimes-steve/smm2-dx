@@ -206,6 +206,7 @@ static void boot(const char *root) {
     { extern void net_config_reload(void); net_config_reload(); }  // (the network settings read again: before the mods)
     mods_boot();
     { extern void settings_load(void); settings_load(); }
+    { extern void translate_startup(void); translate_startup(); }  // (Auto Translate on: its model is loaded now, not when the first title shows up)
     kernel_init();
     dispatch_init();
 

@@ -13,6 +13,8 @@ Options (a leading - or -- both work; PowerShell-style names are accepted too):
   --setup         from your own dump: lay out the game files in private\\ (see games/smm2/game.json; --dump-root to change)
   --gen           recompile the game's code ahead of time into generated\\ and build the game library beside the runtime
   --run           start the app when the build is done
+  --translate     (experimental, dx-27) also build Bergamot into the runtime for Extras > Auto Translate (needs git; fetches
+                  bergamot-translator and PCRE2 into work\\bergamot-spike; see tools/bergamot_spike.py)
   --no-banner     skip the title banner
   --show-warnings print compiler warnings
   --version TEXT  the version the app shows (default: git describe, else dev)
@@ -844,6 +846,9 @@ class Unit:
         self.src, self.obj, self.kind, self.flags, self.dep, self.group = str(src), str(obj), kind, flags, dep, group
 
 
+BERGAMOT = None  # tools/bergamot_spike.py when --translate is on (dx-27)
+
+
 def get_units(cfg, version, lib_id, lib_srcs):
     B = WORK
     deps_inc = '-I' + fwd(DEPS_DIR / 'include')
@@ -898,7 +903,7 @@ def get_units(cfg, version, lib_id, lib_srcs):
         extra, dep = [], rt_dep
         if r.startswith('games/'):
             dep = game_dep
-        if r in ('runtime/services/ssl.c', 'runtime/net/http.c', 'runtime/net/roots.c'):
+        if r in ('runtime/services/ssl.c', 'runtime/net/http.c', 'runtime/net/roots.c', 'runtime/translate.c'):
             extra += mbed_flags
             dep = max(dep, mbed_dep)
         if r == 'runtime/services/am.c':  # (the General tab's "Show recomp version": the title screen's Ver. box)
@@ -906,6 +911,8 @@ def get_units(cfg, version, lib_id, lib_srcs):
         if r == 'runtime/nvn/smaa_data.c':
             extra += [f'-I{fwd(B / "inc")}', '-Ithird_party/smaa/Textures']
             dep = max(dep, mtime(smaa_inc))
+        if r == 'runtime/translate.c' and BERGAMOT:
+            extra += ['-DSMM2DX_BERGAMOT=1']
         if r == 'runtime/gamelib.c':
             extra += lib_flags
             dep = max(dep, lib_dep)
@@ -949,6 +956,11 @@ def get_units(cfg, version, lib_id, lib_srcs):
     for n in ('imgui_impl_sdl3', 'imgui_impl_vulkan'):
         units.append(Unit(RECOMP / 'third_party' / 'imgui' / 'backends' / f'{n}.cpp', B / 'imgui' / f'{n}.o', 'cxx',
                           cxx_flags, 0.0, 'imgui'))
+    if BERGAMOT:  # (dx-27: the library, and runtime/translate_bergamot.cpp that calls it)
+        for src, obj, kind, flags in BERGAMOT.library_units():
+            units.append(Unit(src, obj, kind, flags, 0.0, 'bergamot'))
+        units.append(Unit(RECOMP / 'runtime' / 'translate_bergamot.cpp', B / 'rt' / 'translate_bergamot.o', 'cxx',
+                          BERGAMOT.wrapper_flags(), rt_dep, 'rt'))
     return units
 
 
@@ -1030,10 +1042,12 @@ def link_runtime(units, runtime_exe, imp_lib):
         return
     step(f'linking {runtime_exe.name}')
     # the Makefile's order: runtime, Mbed TLS, the Vulkan backend, the setup screen, ImGui (then the icon and the shim)
-    order = [u.obj for g in ('rt', 'mbedtls', 'backend', 'ui', 'imgui') for u in units if u.group == g]
+    order = [u.obj for g in ('rt', 'mbedtls', 'backend', 'ui', 'imgui', 'bergamot') for u in units if u.group == g]
     ld = ['-Wl,--stack,16777216', f'-L{fwd(DEPS_DIR / "lib")}', '-lSDL3', '-lwinmm', '-lole32', '-lshell32',
           '-lcomdlg32', '-lgdi32', '-luuid', '-lshaderc_shared', '-lws2_32', '-lbcrypt', '-Wl,--export-all-symbols',
           f'-Wl,--out-implib,{fwd(imp_lib)}']
+    if BERGAMOT:
+        ld += ['-lshlwapi', '-ladvapi32']  # (pathie's PathMatchSpec)
     link_dir = WORK / 'link'
     link_dir.mkdir(parents=True, exist_ok=True)
     runtime_exe.parent.mkdir(parents=True, exist_ok=True)
@@ -1288,6 +1302,7 @@ def parse_args(argv):
     flag('--setup', '-Setup', action='store_true')
     flag('--gen', '-Gen', action='store_true')
     flag('--run', '-Run', action='store_true')
+    flag('--translate', '-Translate', action='store_true')
     flag('--show-warnings', '-ShowWarnings', action='store_true')
     flag('--no-banner', '-NoBanner', action='store_true')
     flag('--dump-root', '-DumpRoot', default='')
@@ -1297,7 +1312,7 @@ def parse_args(argv):
 
 
 def main(argv):
-    global SHOW_WARNINGS
+    global SHOW_WARNINGS, BERGAMOT
     a = parse_args(argv)
     SHOW_WARNINGS = a.show_warnings
     cfg = json.loads((RECOMP / 'games' / a.game / 'game.json').read_text(encoding='utf-8'))
@@ -1341,6 +1356,13 @@ def main(argv):
     build_smaa_include()
     build_vk_shim()
     build_resource()
+    if a.translate:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import bergamot_spike
+        BERGAMOT = bergamot_spike
+        if not BERGAMOT.is_ready():
+            step('fetching Bergamot (dx-27, experimental)')
+            BERGAMOT.setup()
     units = get_units(cfg, version, lib_id, lib_srcs)
     compile_units(units, jobs)
     link_runtime(units, runtime_exe, imp_lib)

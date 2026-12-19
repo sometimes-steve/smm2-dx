@@ -38,6 +38,8 @@
 #include "../net/netcfg.h"
 #include "../game_rows.h"
 #include "nexcountry.h"
+#include "nextr.h"
+#include "../translate.h"
 #include "../settings.h"
 #include "../net/roots.h"
 #include "../net/nextap.h"
@@ -634,9 +636,15 @@ static int ws_answer_extent(const uint8_t *p, size_t n, size_t pos, size_t *end,
     return 1;
 }
 
+static bool wire_translate(const char *in, char *out, size_t cap, void *user) {
+    (void)user;
+    return translate_for_display(in, out, cap);
+}
+
 static int wire_country(SslConn *c, size_t *safe) {
     c->ws_wait = false;
-    if (!g_settings.maker_flags || c->ws < 0 || !c->npeek) return 0;
+    bool tr_on = g_settings.auto_translate && translate_built_in();  // (dx-27: course titles in the lists; services/nextr.h)
+    if ((!g_settings.maker_flags && !tr_on) || c->ws < 0 || !c->npeek) return 0;
     static const char UP[] = "HTTP/1.1 101";
     if (c->ws == 0) {  // (the first bytes: is this a WebSocket upgrade?)
         size_t k = c->npeek < sizeof UP - 1 ? c->npeek : sizeof UP - 1;
@@ -661,7 +669,7 @@ static int wire_country(SslConn *c, size_t *safe) {
             int ex = ws_answer_extent(p, n, pos, &end, &nfr, &total);
             if (ex == 0) { c->ws_wait = true; break; }
             if (ex == 1) {
-                uint8_t *msg = malloc(total + 1), *out = malloc(total + 1000 * NEXC_GROW + 16);
+                uint8_t *msg = malloc(total + 1);
                 size_t maxp = 0, q = pos, w = 0;
                 for (size_t i = 0; i < nfr; i++) {  // (the payloads, one after the other)
                     size_t fh, fl, fo, fp;
@@ -672,10 +680,19 @@ static int wire_country(SslConn *c, size_t *safe) {
                     w += fp, q += fh + fl;
                     if (fp > maxp) maxp = fp;
                 }
-                int added = 0;
-                char own[10];
-                size_t nw = nexc_swap_in(msg, total, out, total + 1000 * NEXC_GROW + 16, game_own_maker(own) ? own : NULL, g_settings.own_flag, &added);
                 size_t per = nfr > 1 ? maxp : (maxp > 1300 ? maxp : 1300);  // (the size the server cut its packets to)
+                size_t ocap = (per * nfr > total ? per * nfr : total) + 1000 * NEXC_GROW + 16;
+                uint8_t *out = malloc(ocap);
+                int added = 0;
+                size_t nw = 0;
+                if (tr_on) {  // (a course list: its titles in the General language, marked; what the packets can carry is the limit)
+                    nw = ntr_swap_in(msg, total, out, ocap, nfr == 1 ? 1 : per * (nfr - 1) + 1, per * nfr, wire_translate, NULL, &added);
+                    LOG("[ssl] auto translate: a %zu-byte answer in %zu packet(s): %d title(s) translated\n", total, nfr, nw ? added : 0);
+                    if (nw) added = 0;
+                }
+                char own[10];
+                if (!nw && g_settings.maker_flags)
+                    nw = nexc_swap_in(msg, total, out, total + 1000 * NEXC_GROW + 16, game_own_maker(own) ? own : NULL, g_settings.own_flag, &added);
                 if (nw && nw <= per * nfr && (nfr == 1 || nw > per * (nfr - 1))) {  // (it fits the same number of packets, none empty)
                     uint8_t *nf = malloc(nw + nfr * (14 + 255) + 16);
                     size_t o = 0, off = 0;
