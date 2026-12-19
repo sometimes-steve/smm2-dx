@@ -31,6 +31,7 @@ that is done may be cut to a summary).
 - 💡 dx-20 Capture screenshots with course details
 - 💡 dx-21 Add controller ordering and independent bindings for players 1–4
 - 💡 dx-22 Handle controller reconnection and optional remembered player order
+- ✅ dx-23 Add a frame-time graph and copyable performance report
 - 💡 dx-24 Save and switch named mod profiles
 - 💡 dx-25 Save course-search presets and exclude courses from roulette
 - 💡 dx-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
@@ -1246,3 +1247,12 @@ The benchmark reports frame time and busy time, which tell a player whether the 
 *Labels: roadmap. Opened 2026-11-11. Done in 0.9.1 "Full Commitment" (see `CHANGELOG.md`).*
 
 An Endless Challenge mode where skipping courses is disabled.
+
+### dx-23 Add a frame-time graph and copyable performance report
+
+*Labels: menu-ui, performance, roadmap, enhancement. Opened 2026-11-16. Done in 0.8.0 "Frame Check" (see `CHANGELOG.md`); what was left of it is dx-34.*
+
+Summary: help players explain stutter with a live frame-time graph and a copyable performance report, extending the tools DX already had (FPS, memory, shader preparation,
+frame generation). Shipped as the Debug page: a 30 s / 1 min / 2 min benchmark (frame times, busy time, memory, shader compiles, the first 10 s reported apart), frame-time,
+frame-rate and memory graphs, a Show Performance Graph switch (off by default), and Copy / Export Performance Report with hints and personal details taken out. The original item
+also asked for GPU timings and shader-preparation status; those moved to dx-34, and the item's full text (goal, proposed work, acceptance criteria) is in the git history of this file.
