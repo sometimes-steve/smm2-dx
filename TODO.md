@@ -6,39 +6,41 @@ of this file and describe it in `CHANGELOG.md`. Every item has an ID (`dx-01`...
 
 ## Contents
 
-- dx-01 Make OCW course loading reliable and responsive on Windows
-- dx-02 Add a searchable personal course library with favorites and a play-later list
-- dx-03 Add adjustable editor UI scaling and a compact layout on Windows
-- dx-04 Allow independent controller confirm/cancel preferences for menus
-- dx-05 Organize downloaded OCW courses into offline playlists
-- dx-06 Get Nearby Play (local wireless play) working
-- dx-07 Achievements in the menu, earned from clears and other stats
-- dx-08 OCW community challenges, rankings, and tournaments
-- dx-09 Nextendo Network online support
-- dx-10 Stream mode: play random viewer-submitted playlists
-- dx-11 Fast retry: skip the death animation and restart at once
-- dx-12 Custom HUD: death counter, input display, timer and other stats in a level
-- dx-13 No-Skip Endless Mode
-- dx-14 In-Game Updating
-- dx-15 Record course plays and replay them with the same inputs
-- dx-16 Automatically back up saves and restore an earlier backup
-- dx-17 Test controllers and adjust stick dead zones
-- dx-18 Race a ghost of your personal best
-- dx-19 Support controller rumble with adjustable intensity
-- dx-20 Capture screenshots with course details
-- dx-21 Add controller ordering and independent bindings for players 1–4
-- dx-22 Handle controller reconnection and optional remembered player order
-- dx-24 Save and switch named mod profiles
-- dx-25 Save course-search presets and exclude courses from roulette
-- dx-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
-- dx-27 Auto translate
-- dx-28 On-screen controller button view (input display)
-- dx-29 Colour swap characters
-- On hold: dx-30 Restart from the checkpoint once acquired
-- dx-31 Draw the terrain across the whole width of an ultrawide window
-- dx-32 Handheld mode for the Course Maker, for editing with mouse and keyboard
-- dx-33 Frame interpolation for smoother motion on high refresh rate displays
-- dx-34 GPU timings and shader-preparation status in the performance report
+💡 idea · 🟡 in progress (part of it shipped) · ⏸️ on hold
+
+- 💡 dx-01 Make OCW course loading reliable and responsive on Windows
+- 💡 dx-02 Add a searchable personal course library with favorites and a play-later list
+- 💡 dx-03 Add adjustable editor UI scaling and a compact layout on Windows
+- 💡 dx-04 Allow independent controller confirm/cancel preferences for menus
+- 💡 dx-05 Organize downloaded OCW courses into offline playlists
+- 💡 dx-06 Get Nearby Play (local wireless play) working
+- 💡 dx-07 Achievements in the menu, earned from clears and other stats
+- 💡 dx-08 OCW community challenges, rankings, and tournaments
+- 💡 dx-09 Nextendo Network online support
+- 💡 dx-10 Stream mode: play random viewer-submitted playlists
+- 💡 dx-11 Fast retry: skip the death animation and restart at once
+- 💡 dx-12 Custom HUD: death counter, input display, timer and other stats in a level
+- 💡 dx-13 No-Skip Endless Mode
+- 💡 dx-14 In-Game Updating
+- 💡 dx-15 Record course plays and replay them with the same inputs
+- 💡 dx-16 Automatically back up saves and restore an earlier backup
+- 💡 dx-17 Test controllers and adjust stick dead zones
+- 💡 dx-18 Race a ghost of your personal best
+- 💡 dx-19 Support controller rumble with adjustable intensity
+- 💡 dx-20 Capture screenshots with course details
+- 💡 dx-21 Add controller ordering and independent bindings for players 1–4
+- 💡 dx-22 Handle controller reconnection and optional remembered player order
+- 💡 dx-24 Save and switch named mod profiles
+- 💡 dx-25 Save course-search presets and exclude courses from roulette
+- 💡 dx-26 IME composition and non-ASCII input in text prompts and the on-screen keyboard
+- 🟡 dx-27 Auto translate
+- 💡 dx-28 On-screen controller button view (input display)
+- 💡 dx-29 Colour swap characters
+- ⏸️ dx-30 Restart from the checkpoint once acquired
+- ⏸️ dx-31 Draw the terrain across the whole width of an ultrawide window
+- ⏸️ dx-32 Handheld mode for the Course Maker, for editing with mouse and keyboard
+- ⏸️ dx-33 Frame interpolation for smoother motion on high refresh rate displays
+- ⏸️ dx-34 GPU timings and shader-preparation status in the performance report
 
 ## Ideas
 
