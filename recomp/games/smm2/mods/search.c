@@ -676,13 +676,15 @@ extern uint64_t g_test_buttons, g_test_buttons_until;  // runtime/game_hooks.c, 
 extern void touch_test(int32_t x, int32_t y, bool down);  // runtime/hle/touch.c: a finger at game pixels (1280 x 720)
 static _Atomic bool g_launching;
 static _Atomic float g_launch_progress;
+static const char *volatile g_launch_what = "Opening the course";  // (the loading screen's words: a course, or Change Face)
 extern _Atomic int g_present_hidden;  // runtime/nvn/objects.c: frames run unpaced and unseen (the loading screen shows instead)
 extern volatile int g_audio_muted;    // runtime/services/audio.c
 
 // the black loading screen Skip Mode Select shows (skip_intro.c game_splash asks): the frames run fast and unseen while Course World is driven
-bool course_launch_splash(float *progress) {
+bool course_launch_splash(float *progress, const char **what) {
     if (!atomic_load(&g_launching)) return false;
     *progress = atomic_load(&g_launch_progress);
+    *what = g_launch_what;
     return true;
 }
 
@@ -748,6 +750,7 @@ bool game_search_launch(const char *id, char msg[96]) {
         snprintf(msg, 96, "Already on its way");
         return false;
     }
+    g_launch_what = "Opening the course";
     game_search_go(id);
     char *arg = strdup(id);
     pthread_t t;
@@ -759,6 +762,48 @@ bool game_search_launch(const char *id, char msg[96]) {
     }
     pthread_detach(t);
     msg[0] = 0;
+    return true;
+}
+
+// ---- to Change Face (the Mii Editor's "Play as This Mii"): Course World's Maker panel, then its Change Face button, which opens the
+// game's "Choose a Mii" screen. It stops there: picking the Mii is the player's to do.
+static void face_wait(void) {  // (the screens' animations follow the clock, and the frames here run unpaced: both are waited for)
+    wait_frames(60);
+    usleep(2500000);
+}
+static void *face_thread(void *arg) {
+    (void)arg;
+    LOG("[search] opening Change Face\n");
+    atomic_store(&g_present_hidden, 300), g_audio_muted = 1;
+    for (int i = 0; i < 3; i++) {  // (B: back to Course World's hub from whatever page is open)
+        atomic_store(&g_launch_progress, 0.05f + 0.1f * i);
+        g_test_buttons = 1u << 1, g_test_buttons_until = renderer_present_count() + 6;
+        wait_frames(30);
+    }
+    face_wait();
+    atomic_store(&g_launch_progress, 0.4f);
+    touch_hold(1200, 460);  // the Maker panel
+    face_wait();
+    atomic_store(&g_launch_progress, 0.7f);
+    touch_hold(1034, 568);  // Change Face
+    face_wait();
+    atomic_store(&g_present_hidden, 0), g_audio_muted = 0;
+    atomic_store(&g_launching, false);
+    return NULL;
+}
+
+// False when Course World is not what the game is showing (nothing is pressed), or something is already being driven.
+bool game_change_face_launch(void) {
+    uint64_t sm = g64(SCENE_MGR);
+    if (!sm || g32(sm + 0x33c) != SCENE_COURSE_WORLD || atomic_exchange(&g_launching, true)) return false;
+    g_launch_what = "Opening Change Face";
+    atomic_store(&g_launch_progress, 0.0f);
+    pthread_t t;
+    if (pthread_create(&t, NULL, face_thread, NULL)) {
+        atomic_store(&g_launching, false);
+        return false;
+    }
+    pthread_detach(t);
     return true;
 }
 

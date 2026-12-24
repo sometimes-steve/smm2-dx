@@ -2260,8 +2260,12 @@ static void tab_mii(void) {
         mii_name_set(g_mii_cur, name);
         changed = true;
     }
-    if (opt_action("Play as This Mii", m->in_use ? "Playing as" : "", "Makes this the Mii the game shows for you.", true)) {
-        if (mii_write(mii_in_use_path(), g_mii_cur)) g_mii_scan = true;
+    if (opt_action("Play as This Mii", m->in_use ? "Playing as" : "",
+                   "Makes this the Mii the game shows for you. From Course World, it also opens Change Face, to pick it.", true)) {
+        if (mii_write(mii_in_use_path(), g_mii_cur)) {
+            g_mii_scan = true;
+            if (game_change_face_launch()) menu_close();
+        }
     }
     int gender = g_mii_cur[0x28];
     static const char *const genders[] = {"Male", "Female"};

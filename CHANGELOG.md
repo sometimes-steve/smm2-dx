@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.2 "New Face" - 2026-12-24
+
+### New
+
+- **Play as This Mii takes you to Change Face.** With Course World open, the Mii Editor's button now closes the menu and opens the game's "Choose a Mii" screen
+  (Maker > Change Face), so you can pick the Mii as your Maker. It takes a few seconds, behind a loading screen. Anywhere else, the button works as before.
+
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/mii-change-face.png?raw=true" alt="The game's Choose a Mii screen" width="480">
+
+### Fixed
+
+- **Create Mii no longer crashes the game (#69).** On the "Choose a Mii" screen, pressing X (Create Mii) asks for the console's Mii editor, which smm2-dx does not
+  have, and the game closed with code -1073740791 when no answer came back. The editor now answers as if you had backed out of it, and a notice points to the
+  built-in one (Player > Mii Editor).
+
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/mii-create-notice.png?raw=true" alt="The notice that points to the built-in Mii Editor" width="480">
+
+### Notes
+
+- To make a Mii, use the smm2-dx menu: Player > Mii Editor. Then press Play as This Mii and pick it on the screen that opens.
+- The control file that test runs use has a new `face` command, which opens Change Face as the button does.
+- The release zip no longer includes `smm2-dx_data/build`, a few debug pictures of the game that 0.9.1 shipped by mistake.
+
 ## 0.9.1 "Full Commitment" - 2026-12-19
 
 ### New

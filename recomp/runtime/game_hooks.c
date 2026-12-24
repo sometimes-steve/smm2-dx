@@ -51,6 +51,7 @@ WEAK int game_search_result(SearchCourse *out, char err[96]) { (void)out, (void)
 WEAK const uint8_t *game_search_image(const char *id, int *w, int *h) { (void)id, (void)h; *w = -1; return NULL; }
 WEAK bool game_search_launch(const char *id, char msg[96]) { (void)id; snprintf(msg, 96, "Not available"); return false; }
 WEAK void game_search_go(const char *id) { (void)id; }
+WEAK bool game_change_face_launch(void) { return false; }
 WEAK bool game_search_pending(char out[12]) { (void)out; return false; }
 WEAK bool game_replace_bad_mii(const char *maker, const char *name, uint8_t out[0x58]) { (void)maker, (void)name, (void)out; return false; }
 

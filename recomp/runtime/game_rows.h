@@ -124,6 +124,8 @@ void game_search_go(const char *id);
 // Take the course to the game for real: Course World's ID search, driven for the player, and its page is up (games/smm2/mods/search.c). False,
 // with msg saying why, when the game is not showing Course World.
 bool game_search_launch(const char *id, char msg[96]);
+// From Course World to the game's "Choose a Mii" screen (Maker > Change Face), driven for the player. False when Course World is not showing.
+bool game_change_face_launch(void);
 bool game_search_pending(char out[12]);                        // the ID waiting for the prompt (taken: the next call says false)
 // The secret rows go back to "set" / "not set" (runtime/ui/menu.cpp calls this when the menu closes; drawn and
 // defined by runtime/ui/mods_page.cpp, the Mods tab's Online page)

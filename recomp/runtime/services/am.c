@@ -160,13 +160,14 @@ static Service *new_am_storage(const void *data, uint64_t size) {
 // ------------------------------------------------------------------ library applets
 // ILibraryAppletCreator / ILibraryAppletAccessor: an applet the game launches ends at once, with no output. The error
 // applet (0x0E: the system's error dialog) shows its message as a notice over the game (runtime/ui/menu.cpp) instead:
-// the game waits for it.
+// the game waits for it. Two answer with output, which the game's SDK aborts without: the web applet and the Mii editor.
 // The error applet's argument [obs: Ryujinx ErrorApplet, MIT]: a common header (type u8, ..., message flag at 6), then
 // type 0 (ErrorCommonArg) module u32 @8, description u32 @12, result u32 @16 (used when the message flag is 0);
 // type 2 (ApplicationErrorArg) error number u32 @8, the dialog message (UTF-8, 0x800) @0x14.
 #define APPLET_ERROR 0x0E
 
 #define APPLET_WEB 0x17  // (the offline web applet: the game's Play Guide page, issue #19)
+#define APPLET_MII_EDIT 0x12  // (the console's Mii editor, issue #69)
 
 typedef struct { uint32_t id; bool started, popped; } AmApplet;
 
@@ -251,7 +252,13 @@ static void applet_accessor(Service *s, IpcReq *req, IpcResp *resp) {
     switch (req->cmd) {
     case 0: resp->copy_handles[resp->ncopy++] = new_signaled_event(); break;  // GetAppletStateChangedEvent: ended
     case 1: OUT(uint8_t, 0) = 1; resp_size(resp, 1); break;                     // IsCompleted
-    case 10: ap->started = true; break;                                         // Start
+    case 10:                                                                    // Start
+        ap->started = true;
+        if (ap->id == APPLET_MII_EDIT) {
+            extern void menu_notice(const char *text, double seconds);
+            menu_notice("Make your Mii in the smm2-dx menu: Player > Mii Editor.", 8);
+        }
+        break;
     case 20: case 25: break;                                                    // RequestExit, Terminate
     case 30: break;                                                             // GetResult: success
     case 100: case 103: {  // PushInData / PushInteractiveInData(IStorage)
@@ -284,6 +291,14 @@ static void applet_accessor(Service *s, IpcReq *req, IpcResp *resp) {
             static const uint8_t none[0x1010];
             ap->popped = true;
             ipc_return_object(resp, new_am_storage(none, sizeof none));
+            break;
+        }
+        // The Mii editor (nn::mii::AppendMii and the like) answers with 0x20 bytes: result u32 (1: cancelled), index s32, then
+        // the new Mii's create id and padding. Cancelled, as if the player backed out: the SDK aborts without an answer.
+        if (ap->id == APPLET_MII_EDIT && !ap->popped) {
+            static const uint8_t cancelled[0x20] = {1};
+            ap->popped = true;
+            ipc_return_object(resp, new_am_storage(cancelled, sizeof cancelled));
             break;
         }
         resp->result = AM_NO_DATA;

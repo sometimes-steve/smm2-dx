@@ -589,6 +589,7 @@ RT_ON_RESET(input_reboot_reset) { g_pad_obj = 0; g_inject_plus = 0; }  // (reboo
 //   fnprof start | fnprof stop <path>  count the game's function entries over a stretch and write them (addr count per line; fnprof.c)
 //   course <ID>                  take the course to the game, as the menu's Take to the Game does (Course World must be open); Play is
 //                                a press of A after its page comes up ("[ctl] course <id>: started" or the reason in the log)
+//   face                         open Change Face, as the Mii Editor's Play as This Mii does (Course World must be open)
 //   quit                         the game ends
 static uint64_t ctl_buttons;
 static void ctl_poll(void) {
@@ -674,6 +675,9 @@ static void ctl_poll(void) {
             char msg[96] = "";
             bool ok = game_search_launch(line + 7, msg);
             LOG("[ctl] course %s: %s\n", line + 7, ok ? "started" : msg);
+        } else if (!strcmp(line, "face")) {
+            extern bool game_change_face_launch(void);
+            LOG("[ctl] face: %s\n", game_change_face_launch() ? "started" : "Course World is not showing");
         } else if (!strcmp(line, "quit")) {
             LOG("[ctl] quit\n");
             exit(0);
