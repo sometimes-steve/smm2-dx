@@ -136,20 +136,20 @@ def copy_exefs(src, dst, check_hashes=True):
 
 # ------------------------------------------------------------------ RomFS
 def place(target, link):
-    """A symlink; where the OS won't make one (Windows without Developer Mode), a hard link (same drive), else a copy."""
+    """A hard link (same drive); else a symlink; where the OS won't make one (Windows without Developer Mode), a copy."""
     try:
-        os.symlink(target, link)
+        os.link(target, link)
         return
     except OSError:
         pass
     try:
-        os.link(target, link)
+        os.symlink(target, link)
     except OSError:
         shutil.copy2(target, link)
 
 
 def link_tree(src, dst, counts):
-    """Symlink every file of src into dst (dst's existing links are replaced: later trees win)."""
+    """Link every file of src into dst (dst's existing links are replaced: later trees win)."""
     for root, dirs, files in os.walk(src, followlinks=True):
         rel = os.path.relpath(root, src)
         out = os.path.join(dst, rel) if rel != '.' else dst

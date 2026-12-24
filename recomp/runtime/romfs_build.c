@@ -8,6 +8,7 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,6 +38,19 @@ struct Dir {
 static int by_name_dir(const void *a, const void *b) { return strcmp((*(Dir *const *)a)->name, (*(Dir *const *)b)->name); }
 static int by_name_file(const void *a, const void *b) { return strcmp((*(File *const *)a)->name, (*(File *const *)b)->name); }
 
+// The size stat() reports for a file symlink on Windows is the link's own, 0, not the file's (setup links the game
+// files with symlinks where Windows allows them, issue #70): opening the file follows the link. Only a 0 is asked
+// again, so real files cost nothing more.
+static uint64_t file_size(const char *path, const struct stat *st) {
+    if (st->st_size) return (uint64_t)st->st_size;
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return 0;
+    struct stat f;
+    uint64_t n = fstat(fd, &f) == 0 ? (uint64_t)f.st_size : 0;
+    close(fd);
+    return n;
+}
+
 static Dir *scan(const char *path, const char *name, Dir *parent, int depth) {
     if (depth > 32) return NULL;
     DIR *d = opendir(path);
@@ -60,7 +74,7 @@ static Dir *scan(const char *path, const char *name, Dir *parent, int depth) {
             dir->dirs[dir->ndirs++] = c;
         } else if (S_ISREG(st.st_mode)) {
             File *f = calloc(1, sizeof *f);
-            f->name = strdup(e->d_name), f->path = p, f->size = (uint64_t)st.st_size, f->parent = dir;
+            f->name = strdup(e->d_name), f->path = p, f->size = file_size(p, &st), f->parent = dir;
             if (dir->nfiles == cf) dir->files = realloc(dir->files, sizeof *dir->files * (cf = cf ? cf * 2 : 16));
             dir->files[dir->nfiles++] = f;
         } else {

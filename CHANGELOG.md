@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.3 "Full Weight" - 2026-12-24
+
+### Fixed
+
+- **The game no longer closes a few seconds after starting when its files were linked (#70).** A setup made from already-extracted folders, on a PC where Windows
+  allows symlinks (usually Developer Mode), links the game files to yours instead of copying them. The program read every such file as empty, and closed with code
+  -1073740791. It now reads the real files, so an install that did this works after updating, with no need to set the game up again.
+
+### Notes
+
+- What happened in #70: asked for the size of a symlink, Windows gave the size of the link (0), not of the file it points to, so every game file looked empty and
+  the game got nothing back when it loaded its data. A file that reports 0 bytes is now opened, which follows the link, to read its real size.
+- Setup now makes hard links where it can, and symlinks only when the game files are on another drive.
+
 ## 0.9.2 "New Face" - 2026-12-24
 
 ### New
