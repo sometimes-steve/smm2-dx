@@ -62,7 +62,7 @@ The menu is part of the game: press **F1** (or Esc) to open it, and Q / E to fli
 
 <table align="center">
   <tr>
-    <td align="center"><img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/menu-search.png?raw=true" alt="Search for courses nobody has cleared" width="400"><br><sub><b>Search:</b> find courses nobody has cleared</sub></td>
+    <td align="center"><img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/search-results.png?raw=true" alt="Search courses by name, description, maker and more" width="400"><br><sub><b>Search:</b> find courses by name, maker and more</sub></td>
     <td align="center"><img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/menu-stats.png?raw=true" alt="Your play time, characters and game styles" width="400"><br><sub><b>Stats:</b> your play time, characters and styles</sub></td>
   </tr>
   <tr>
