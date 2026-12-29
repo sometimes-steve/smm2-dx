@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.4 "Word Search" - 2026-12-29
+
+### New
+
+- **Search courses by name, description and maker (#73, dx-02).** The Search tab has three new fields: Course Name, Description and Maker (the maker's name or
+  Maker ID). Capital letters make no difference. The other filters still apply, so turn Uncleared and Unplayed off to search every course.
+
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/search-words.png?raw=true" alt="The Search tab, searching course names for coop" width="640">
+
+- **A list of the results.** The matching courses are listed newest first, ten to a page, with a count of how many match. Pick one to see its picture and details and
+  take it to the game. Find a Course still picks one at random.
+
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/search-results.png?raw=true" alt="The Search tab's list of results" width="640">
+
+- **Reset to Defaults** clears the words and puts every filter back.
+
+### Notes
+
+- The course list is read from OpenCourse World again the first time you start this version, because it now keeps each course's words. `ocw-courses.bin` grows to
+  about 5 MB.
+- "coop" and "co-op" are different words to the search.
+- Super Worlds can't be searched yet.
+
 ## 0.9.3 "Full Weight" - 2026-12-24
 
 ### Fixed

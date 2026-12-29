@@ -10,7 +10,7 @@ that is done may be cut to a summary).
 💡 idea · 🟡 in progress (part of it shipped) · ⏸️ on hold · ✅ done
 
 - 💡 dx-01 Make OCW course loading reliable and responsive on Windows
-- 💡 dx-02 Add a searchable personal course library with favorites and a play-later list
+- 🟡 dx-02 Add a searchable personal course library with favorites and a play-later list
 - 💡 dx-03 Add adjustable editor UI scaling and a compact layout on Windows
 - 💡 dx-04 Allow independent controller confirm/cancel preferences for menus
 - 💡 dx-05 Organize downloaded OCW courses into offline playlists
@@ -147,7 +147,7 @@ Start with locally stored course metadata. Do not present local results as a sea
 
 #### Note, 2026-12-29
 
-Word search over the whole OCW list is in the Search tab (not yet released): Course Name, Description and Maker, with a count of matches, a list of them and a random pick. OCW's course list
+Word search over the whole OCW list is in the Search tab since 0.9.4 "Word Search": Course Name, Description and Maker, with a count of matches, a list of them and a random pick. OCW's course list
 carries these, so `ocw-courses.bin` now keeps them (and the courses' other numbers). What is left here is the personal library itself: favorites,
 play later and personal tags. The line above about the entire catalog predates this.
 
