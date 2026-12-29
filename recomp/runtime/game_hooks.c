@@ -45,6 +45,8 @@ WEAK int game_current_style(void) { return -1; }
 WEAK bool game_own_maker(char out[10]) { (void)out; return false; }
 WEAK void game_search_status(SearchStatus *out) { memset(out, 0, sizeof *out); }
 WEAK unsigned game_search_count(const SearchFilter *f) { (void)f; return 0; }
+WEAK unsigned game_search_list(const SearchFilter *f, unsigned from, unsigned n, SearchRow *rows) { (void)f, (void)from, (void)n, (void)rows; return 0; }
+WEAK void game_search_show(const char *id) { (void)id; }
 WEAK void game_search_refresh(void) {}
 WEAK void game_search_roll(const SearchFilter *f) { (void)f; }
 WEAK int game_search_result(SearchCourse *out, char err[96]) { (void)out, (void)err; return 0; }

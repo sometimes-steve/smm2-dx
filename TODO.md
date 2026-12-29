@@ -145,6 +145,12 @@ Inspired by [smm2recomp/smm2recomp#43](https://github.com/smm2recomp/smm2recomp/
 
 Start with locally stored course metadata. Do not present local results as a search of the entire OCW catalog.
 
+#### Note, 2026-12-29
+
+Word search over the whole OCW list is in the Search tab (not yet released): Course Name, Description and Maker, with a count of matches, a list of them and a random pick. OCW's course list
+carries these, so `ocw-courses.bin` now keeps them (and the courses' other numbers). What is left here is the personal library itself: favorites,
+play later and personal tags. The line above about the entire catalog predates this.
+
 #### Proposed work
 
 - Index downloaded course titles, available descriptions, creator names, and course IDs.

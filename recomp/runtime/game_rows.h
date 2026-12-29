@@ -87,7 +87,8 @@ bool game_own_maker(char out[10]);
 // 5 Ghost House, 6 Snow, 7 Desert, 8 Sky, 9 Forest (255: not known); tags 0 none, 1..15 as the game's list (SEARCH_TAGS names them).
 typedef struct {
     char id[12];        // "AAA-BBB-CCC"
-    char title[100], owner[64];  // "" when the service could not be asked about the course just now
+    char title[100], owner[64];  // as the service says, or as the list read earlier had them
+    char description[320];
     uint8_t style, theme, tag1, tag2;
     uint32_t clears, plays, tries, clear_check_ms;
     int64_t created;    // when it was uploaded (unix time; 0 when not known)
@@ -101,6 +102,8 @@ typedef struct {
     unsigned min_tries, max_tries;  // attempts by everyone; 0: no bound
     unsigned min_ms, max_ms;        // the clear check's time; 0: no bound
     bool skip_zero_ms;              // drop courses whose clear check time is exactly 0 ms (a positive time is kept however small)
+    // words to look for ("" : any): each must be in its part of the course, A to Z in either case
+    char title[64], description[64], maker[32];  // maker: in the maker's name or code
 } SearchFilter;
 typedef struct {
     bool online;          // an online service is set up (without one there is nothing to search)
@@ -109,9 +112,16 @@ typedef struct {
     unsigned loaded;      // courses in the list
     char error[96];       // "" or what went wrong with reading the list
 } SearchStatus;
+typedef struct {
+    char id[12];
+    char title[100], owner[64];  // as the list read earlier had them
+} SearchRow;
 #define SEARCH_TAGS 15
 void game_search_status(SearchStatus *out);                    // (the first call starts reading the lists)
 unsigned game_search_count(const SearchFilter *f);             // courses in the list that match
+// the matching courses, newest first: up to `n` of them from the `from`th into `rows`; returns how many match in all
+unsigned game_search_list(const SearchFilter *f, unsigned from, unsigned n, SearchRow *rows);
+void game_search_show(const char *id);                        // that course in place of a random pick (game_search_result says when)
 void game_search_refresh(void);                                // read the lists again
 void game_search_roll(const SearchFilter *f);                  // pick one at random, on a thread: game_search_result says when
 // 0 nothing asked yet, 1 working, 2 found (out is the course), 3 nothing matches, 4 failed (err says why)

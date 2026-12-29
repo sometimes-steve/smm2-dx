@@ -1186,10 +1186,32 @@ static int s_style, s_theme, s_tag, s_cond, s_tmin, s_tmax, s_cmin, s_cmax;
 static const unsigned s_tries_val[] = {0, 50, 100, 200, 500, 1000};
 static const unsigned s_time_val[] = {0, 30000, 60000, 120000, 240000};
 
+static char s_title[64], s_desc[64], s_maker[32];
+
 static SearchFilter search_filter(void) {
-    return (SearchFilter){.uncleared = s_uncleared, .unplayed = s_unplayed, .style = s_style - 1, .theme = s_theme - 1, .tag = s_tag ? s_tag : -1,
+    SearchFilter f;
+    memset(&f, 0, sizeof f);  // (compared as bytes: search_matches)
+    f = (SearchFilter){.uncleared = s_uncleared, .unplayed = s_unplayed, .style = s_style - 1, .theme = s_theme - 1, .tag = s_tag ? s_tag : -1,
                           .condition = s_cond, .min_tries = s_tries_val[s_tmin], .max_tries = s_tries_val[s_tmax],
                           .min_ms = s_time_val[s_cmin], .max_ms = s_time_val[s_cmax], .skip_zero_ms = s_nozero};
+    snprintf(f.title, sizeof f.title, "%s", s_title);
+    snprintf(f.description, sizeof f.description, "%s", s_desc);
+    snprintf(f.maker, sizeof f.maker, "%s", s_maker);
+    return f;
+}
+
+// how many courses the filters leave: counted again when they or the list change, else twice a second (the whole list is gone through)
+static unsigned search_matches(const SearchFilter *f, unsigned loaded) {
+    static SearchFilter last;
+    static unsigned n, last_loaded;
+    static uint64_t at;
+    uint64_t now = SDL_GetTicks();
+    if (!at || loaded != last_loaded || now - at >= 500 || memcmp(f, &last, sizeof last)) {
+        memcpy(&last, f, sizeof last);
+        last_loaded = loaded, at = now ? now : 1;
+        n = game_search_count(f);
+    }
+    return n;
 }
 
 static void search_filters(void) {
@@ -1199,6 +1221,10 @@ static void search_filters(void) {
     static const char *const time_names[] = {"Any", "30 seconds", "60 seconds", "2 minutes", "4 minutes"};
     opt_in_column(true);  // (its column is half the window already)
     opt_flat_begin("##search", igGetFontSize() / 34);
+    opt_section("Words");
+    opt_text("Course Name", s_title, sizeof s_title, "Any", "Only courses with these words in their name. Capital letters make no difference.");
+    opt_text("Description", s_desc, sizeof s_desc, "Any", "Only courses with these words in their description.");
+    opt_text("Maker", s_maker, sizeof s_maker, "Any", "Only courses whose maker has this in their name or Maker ID.");
     opt_section("Courses");
     opt_toggle("Uncleared", &s_uncleared, true, "Only courses nobody has cleared yet.");
     opt_toggle("Unplayed", &s_unplayed, true,
@@ -1213,6 +1239,16 @@ static void search_filters(void) {
     opt_choice("Min. Clear Check", &s_cmin, time_names, 5, 0, "The clear check (the course's maker clearing it before upload) took at least this long.", true);
     opt_choice("Max. Clear Check", &s_cmax, time_names, 5, 0, "The clear check took at most this long.", true);
     opt_toggle("Exclude 0-Second Clear Checks", &s_nozero, true, "Hide courses whose clear check time is exactly 0 seconds.");
+    // (its own button, not the option pages' one: that would leave the typed words as they are)
+    igDummy(IM_VEC2(0, igGetFontSize() * 0.4f));
+    if (!s_title[0] && !s_desc[0] && !s_maker[0] && s_uncleared && s_unplayed && s_nozero &&
+        !(s_style | s_theme | s_tag | s_cond | s_tmin | s_tmax | s_cmin | s_cmax))
+        opt_disable_next();
+    if (opt_button("Reset to Defaults", "Clears the words and puts every filter back to its default.")) {
+        s_title[0] = s_desc[0] = s_maker[0] = 0;
+        s_uncleared = s_unplayed = s_nozero = true;
+        s_style = s_theme = s_tag = s_cond = s_tmin = s_tmax = s_cmin = s_cmax = 0;
+    }
     opt_no_reset();
     opt_end();
     opt_in_column(false);
@@ -1286,6 +1322,49 @@ static void search_picture(const Card *c, const char *id, float iw, float ih, in
     ImDrawList_AddRect(c->dl, p0, p1, menu_accent(80), fs * 0.2f, 0, 1.5f);
 }
 
+// The matches, newest first, a page at a time, under the Find box: pressing one shows it there
+#define SEARCH_ROWS 10
+static void search_results(const SearchFilter *f, unsigned loaded) {
+    static SearchFilter last;
+    static SearchRow rows[SEARCH_ROWS];
+    static unsigned page, total, last_loaded, shown_page;
+    static uint64_t at;
+    float fs = igGetFontSize();
+    uint64_t now = SDL_GetTicks();
+    if (at && memcmp(f, &last, sizeof last)) page = 0;  // (other filters: from the first page)
+    if (!at || page != shown_page || loaded != last_loaded || now - at >= 2000 || memcmp(f, &last, sizeof last)) {
+        memcpy(&last, f, sizeof last);
+        last_loaded = loaded, shown_page = page, at = now ? now : 1;
+        total = game_search_list(f, page * SEARCH_ROWS, SEARCH_ROWS, rows);
+    }
+    if (!total) return;
+    unsigned pages = (total + SEARCH_ROWS - 1) / SEARCH_ROWS;
+    if (page >= pages) { page = pages - 1; return; }  // (the list shrank: drawn next frame)
+    unsigned n = total - page * SEARCH_ROWS;
+    if (n > SEARCH_ROWS) n = SEARCH_ROWS;
+    Card c = card_begin("Results", rows_h(fs, 1) + (fs * 1.7f + fs * 0.1f) * (n + (pages > 1 ? 2 : 0)) + fs * 0.4f);
+    char v[200];
+    snprintf(v, sizeof v, "%u of %u", page + 1, pages);
+    card_row(&c, "Page, newest first", v);
+    for (unsigned i = 0; i < n; i++) {
+        snprintf(v, sizeof v, "%s  -  %s", rows[i].title[0] ? rows[i].title : rows[i].id, rows[i].owner);
+        ImDrawList_PushClipRect(c.dl, IM_VEC2(c.x, c.y), IM_VEC2(c.x + c.w - fs * 0.5f, c.y + fs * 1.7f), true);
+        igPushID_Str(rows[i].id);
+        bool hit = search_button(&c, v, true);
+        igPopID();
+        ImDrawList_PopClipRect(c.dl);
+        if (hit) {
+            game_search_show(rows[i].id);
+            igSetScrollY_Float(0);  // (the course comes up in the box above)
+        }
+    }
+    if (pages > 1) {
+        if (search_button(&c, "Next Page", page + 1 < pages)) page++;
+        if (search_button(&c, "Previous Page", page > 0)) page--;
+    }
+    card_end(&c);
+}
+
 static void search_find(void) {
     static const char *const sn[] = {"SMB1", "SMB3", "SMW", "NSMBU", "3DW"};
     float fs = igGetFontSize();
@@ -1320,9 +1399,15 @@ static void search_find(void) {
         tr_have = translate_for_display(r.title, tr_text, sizeof tr_text);
     }
     bool show_tr = rs == 2 && r.title[0] && tr_have && g_settings.auto_translate && !strcmp(tr_id, r.id);
-    int rows = 1 + (rs == 2 ? (r.title[0] != 0) + show_tr + (r.owner[0] != 0) + 5 : rs == 1 || rs == 3 ? 1 : 0);  // (Course List, then the pick)
+    int rows = 2 + (rs == 2 ? (r.title[0] != 0) + show_tr + (r.owner[0] != 0) + 5 : rs == 1 || rs == 3 ? 1 : 0);  // (Course List, then the pick)
     float iw = (av.x - fs * 1.4f) * 0.7f, ih = iw * 9.0f / 16.0f;  // (the picture: 70% of the box)
-    float h = rows_h(fs, rows) + fs * 1.8f * (rs == 2 ? 2 : 1) + eh + (rs == 2 ? ih + fs * 0.3f + fs * 1.5f : 0);
+    float dh = 0;  // (the description, wrapped under the rows)
+    if (rs == 2 && r.description[0]) {
+        ImVec2 sz;
+        igCalcTextSize(&sz, r.description, NULL, false, wrap);
+        dh = sz.y + fs * 0.4f;
+    }
+    float h = dh + rows_h(fs, rows) + fs * 1.8f * (rs == 2 ? 2 : 1) + eh + (rs == 2 ? ih + fs * 0.3f + fs * 1.5f : 0);
     Card c = card_begin("Find", h);
     bool busy = st.loading || st.played_loading;
     if (ui_card_refresh(&c, busy)) game_search_refresh();
@@ -1340,6 +1425,9 @@ static void search_find(void) {
     // greyed until the lists are in (the course list, and the played list when Unplayed is on), and while a pick is made
     bool ready = !st.loading && st.loaded > 0 && (!s_unplayed || st.played_known) && rs != 1;
     SearchFilter f = search_filter();
+    if (st.loading || (s_unplayed && !st.played_known)) v[0] = 0;
+    else snprintf(v, sizeof v, "%u courses", search_matches(&f, st.loaded));
+    card_row(&c, "Matching", v);
     if (search_button(&c, rs == 2 ? "Find Another" : "Find a Course", ready)) game_search_roll(&f);
     if (rs == 1) card_row(&c, "Looking", "...");
     else if (rs == 3) card_row(&c, "Result", "nothing matches");
@@ -1359,6 +1447,16 @@ static void search_find(void) {
         if (r.title[0]) card_row(&c, "Name", r.title);
         if (show_tr) card_row(&c, "Name (machine translated)", tr_text);  // (marked, with the original just above it)
         if (r.owner[0]) card_row(&c, "Maker", r.owner);
+        if (r.description[0]) {
+            ImVec2 back;
+            igGetCursorScreenPos(&back);
+            igSetCursorScreenPos(IM_VEC2(c.x + fs * 0.7f, c.y));
+            igPushTextWrapPos(c.x + fs * 0.7f + wrap);
+            igTextDisabled("%s", r.description);
+            igPopTextWrapPos();
+            igSetCursorScreenPos(back);
+            c.y += dh;
+        }
         snprintf(v, sizeof v, "%s, %s", r.style < 5 ? sn[r.style] : "?", r.theme < 10 ? search_themes[r.theme + 1] : "?");
         card_row(&c, "Style", v);
         if (r.tag1 && r.tag1 <= SEARCH_TAGS)
@@ -1388,6 +1486,7 @@ static void search_find(void) {
         }
     }
     card_end(&c);
+    if (!st.loading && (!s_unplayed || st.played_known)) search_results(&f, st.loaded);
 }
 
 static void tab_search(void) {

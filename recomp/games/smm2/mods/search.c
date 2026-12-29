@@ -2,8 +2,8 @@
 //
 // The service's REST API has no course search; it lists every course, newest first, a page at a time:
 //   GET https://<domain>/api/latest/courses?offset=N&size=100   (100 is the most a page holds)
-// so the whole list (about 30,000 courses, 300 pages) is read once, on four threads, into a compact list (32 bytes a course) and the
-// filters run over that. "Unplayed" needs the player's own played list:
+// so the whole list (about 30,000 courses, 300 pages) is read once, on four threads, into a compact list (a fixed record a course, and
+// its title, description and maker's name and code as one string block) and the filters run over that. "Unplayed" needs the player's own played list:
 //   GET https://<domain>/api/makers/<maker code>/played?offset=N&size=100   ->  [{ "course_id": ... }]
 // A pick is checked with the service before it is shown, since the list was read some time ago:
 //   GET https://<domain>/api/courses/<course id>   ->  one course (title, owner, plays, tries, clears)
@@ -39,10 +39,17 @@ typedef struct {
     char id[12];
     uint8_t style, theme, tag1, tag2, has_cc, dead, mark;  // mark: the full read that last saw it
     uint32_t clears, tries, ms;
+    uint32_t plays, deaths, likes, boos, comments;
+    uint32_t condition, condition_count;  // the clear condition's id and its number (0: none)
+    int64_t created;                       // unix time (0: not known)
+    char *text;                            // "title\0description\0maker's name\0maker code\0" (owned; NULL: none)
+    uint16_t text_len;                     // its bytes, the last NUL counted
 } Entry;
 
+enum { TEXT_TITLE, TEXT_DESCRIPTION, TEXT_MAKER, TEXT_MAKER_ID, TEXT_FIELDS };
+
 #define CACHE_FILE "ocw-courses.bin"
-#define CACHE_MAGIC 0x31435253u  // "SRC1"
+#define CACHE_MAGIC 0x32435253u  // "SRC2" (an older file is left alone: the list is read again)
 #define CACHE_FULL_AFTER (3 * 24 * 3600)
 
 static struct {
@@ -98,6 +105,15 @@ static int cmp_u64(const void *a, const void *b) {
     return x < y ? -1 : x > y;
 }
 
+static const char *text_field(const Entry *e, int field) {
+    const char *p = e->text;
+    if (!p) return "";
+    while (field--) p += strlen(p) + 1;
+    return p;
+}
+
+static int64_t parse_time(const char *t);
+
 static bool parse_entry(const Json *e, Entry *o) {
     if (!e || json_bool(json_get(e, "deleted"), false)) return false;
     const char *id = json_str(json_get(e, "id"), "");
@@ -112,7 +128,45 @@ static bool parse_entry(const Json *e, Entry *o) {
     o->clears = (uint32_t)json_num(json_get(e, "clears"), 0);
     o->tries = (uint32_t)json_num(json_get(e, "tries"), 0);
     o->ms = (uint32_t)json_num(json_get(e, "upload_time"), 0);
+    o->plays = (uint32_t)json_num(json_get(e, "plays"), 0);
+    o->deaths = (uint32_t)json_num(json_get(e, "deaths"), 0);
+    o->likes = (uint32_t)json_num(json_get(e, "likes"), 0);
+    o->boos = (uint32_t)json_num(json_get(e, "boos"), 0);
+    o->comments = (uint32_t)json_num(json_get(e, "comment_count"), 0);
+    o->condition = (uint32_t)json_num(json_get(e, "clear_condition"), 0);
+    o->condition_count = (uint32_t)json_num(json_get(e, "clear_condition_magnitude"), 0);
+    o->created = parse_time(json_str(json_get(e, "created"), ""));
+    const char *part[TEXT_FIELDS] = {json_str(json_get(e, "title"), ""), json_str(json_get(e, "description"), ""),
+                                     json_str(json_get(json_get(e, "owner"), "username"), ""), json_str(json_get(e, "owner_id"), "")};
+    size_t len[TEXT_FIELDS], total = 0;
+    for (int i = 0; i < TEXT_FIELDS; i++) {
+        len[i] = strlen(part[i]);
+        if (len[i] > 1000) len[i] = 1000;  // (far past what the game lets a maker type)
+        total += len[i] + 1;
+    }
+    o->text = calloc(1, total);
+    if (o->text) {
+        char *p = o->text;
+        for (int i = 0; i < TEXT_FIELDS; i++) memcpy(p, part[i], len[i]), p += len[i] + 1;
+        o->text_len = (uint16_t)total;
+    }
     return true;
+}
+
+// is `want` in `have`? Letters A to Z are matched in either case, everything else as written. An empty `want` is in anything.
+static bool contains(const char *have, const char *want) {
+    for (;; have++) {
+        const char *h = have, *w = want;
+        while (*w && *h) {
+            unsigned char a = (unsigned char)*h, b = (unsigned char)*w;
+            if (a >= 'A' && a <= 'Z') a += 32;
+            if (b >= 'A' && b <= 'Z') b += 32;
+            if (a != b) break;
+            h++, w++;
+        }
+        if (!*w) return true;
+        if (!*have) return false;
+    }
 }
 
 static bool match(const Entry *e, const SearchFilter *f) {  // (under S.lock)
@@ -132,6 +186,9 @@ static bool match(const Entry *e, const SearchFilter *f) {  // (under S.lock)
         uint64_t k = pack_id(e->id);
         if (k && bsearch(&k, S.played, S.np, sizeof k, cmp_u64)) return false;
     }
+    if (f->title[0] && !contains(text_field(e, TEXT_TITLE), f->title)) return false;
+    if (f->description[0] && !contains(text_field(e, TEXT_DESCRIPTION), f->description)) return false;
+    if (f->maker[0] && !contains(text_field(e, TEXT_MAKER), f->maker) && !contains(text_field(e, TEXT_MAKER_ID), f->maker)) return false;
     return true;
 }
 
@@ -178,11 +235,12 @@ static Entry *ht_find(uint64_t key) {  // (under S.lock)
     return NULL;
 }
 // a course read from the service: a new one is added, one already known is brought up to date. True when it was new.
-static bool merge_entry(const Entry *e) {  // (under S.lock)
+static bool merge_entry(Entry *e) {  // (under S.lock; e's text is taken over, or freed)
     uint64_t key = pack_id(e->id);
-    if (!key) return false;
+    if (!key) goto drop;
     Entry *old = ht_find(key);
     if (old) {
+        free(old->text);
         *old = *e;
         old->mark = S.epoch;
         return false;
@@ -190,16 +248,38 @@ static bool merge_entry(const Entry *e) {  // (under S.lock)
     if (S.n == S.cap) {
         size_t nc = S.cap ? S.cap * 2 : 4096;
         Entry *na = realloc(S.a, nc * sizeof *na);
-        if (!na) return false;
+        if (!na) goto drop;
         S.a = na, S.cap = nc;
     }
     if ((S.n + 1) * 2 > S.ht_cap) ht_rebuild();
-    if (!S.ht_cap) return false;
+    if (!S.ht_cap) goto drop;
     S.a[S.n] = *e;
     S.a[S.n].mark = S.epoch;
     ht_put(key, (uint32_t)S.n);
     S.n++;
     return true;
+drop:
+    free(e->text);
+    return false;
+}
+
+// an Entry in the file: the record (its pointer is not meaningful there), then its text
+static bool entry_write(FILE *f, const Entry *e) {
+    return fwrite(e, sizeof *e, 1, f) == 1 && (!e->text_len || fwrite(e->text, 1, e->text_len, f) == e->text_len);
+}
+static bool entry_read(FILE *f, Entry *e) {
+    if (fread(e, sizeof *e, 1, f) != 1) return false;
+    e->text = NULL, e->mark = 0;
+    if (!e->text_len) return true;
+    e->text = malloc(e->text_len);
+    if (!e->text || fread(e->text, 1, e->text_len, f) != e->text_len) goto bad;
+    int fields = 0;
+    for (size_t i = 0; i < e->text_len; i++) fields += !e->text[i];
+    if (fields == TEXT_FIELDS && !e->text[e->text_len - 1]) return true;
+bad:
+    free(e->text);
+    e->text = NULL;
+    return false;
 }
 
 typedef struct { uint32_t magic; uint32_t n, np; uint64_t saved; char domain[64], maker[12]; } CacheHead;
@@ -214,8 +294,9 @@ static void cache_save(void) {  // (under S.lock)
     h.magic = CACHE_MAGIC, h.n = (uint32_t)S.n, h.np = S.played_known ? (uint32_t)S.np : 0, h.saved = (uint64_t)S.saved;
     snprintf(h.domain, sizeof h.domain, "%s", domain);
     snprintf(h.maker, sizeof h.maker, "%s", maker);
-    bool ok = fwrite(&h, sizeof h, 1, f) == 1 && fwrite(S.a, sizeof *S.a, S.n, f) == S.n &&
-              (!h.np || fwrite(S.played, sizeof *S.played, S.np, f) == S.np);
+    bool ok = fwrite(&h, sizeof h, 1, f) == 1;
+    for (size_t i = 0; ok && i < S.n; i++) ok = entry_write(f, &S.a[i]);
+    ok = ok && (!h.np || fwrite(S.played, sizeof *S.played, S.np, f) == S.np);
     ok = fclose(f) == 0 && ok;
     if (ok) {
         remove(CACHE_FILE);
@@ -234,14 +315,16 @@ static void cache_load(void) {  // (under S.lock)
     if (fread(&h, sizeof h, 1, f) == 1 && h.magic == CACHE_MAGIC && !strcmp(h.domain, domain) && h.n && h.n < 1000000 && h.np < 10000000) {
         Entry *a = malloc(h.n * sizeof *a);
         uint64_t *pl = h.np && maker[0] && !strcmp(h.maker, maker) ? malloc(h.np * sizeof *pl) : NULL;
-        if (a && fread(a, sizeof *a, h.n, f) == h.n) {
+        size_t got = 0;
+        while (a && got < h.n && entry_read(f, &a[got])) got++;
+        if (a && got == h.n) {
             S.a = a, S.n = S.cap = h.n, S.saved = (time_t)h.saved;
-            for (size_t i = 0; i < S.n; i++) S.a[i].mark = 0;
             if (pl && fread(pl, sizeof *pl, h.np, f) == h.np) S.played = pl, S.np = h.np, S.played_known = true, pl = NULL;
             a = NULL;
             ht_rebuild();
             LOG("[search] %zu courses and %zu played courses from " CACHE_FILE "\n", S.n, S.np);
         }
+        for (size_t i = 0; a && i < got; i++) free(a[i].text);  // (a file cut short)
         free(a), free(pl);
     }
     fclose(f);
@@ -282,8 +365,10 @@ static void *page_worker(void *arg) {
         json_free(j);
         size_t fresh = 0;
         pthread_mutex_lock(&S.lock);
-        if (atomic_load(&S.gen) == gen)
-            for (size_t i = 0; i < m; i++) fresh += merge_entry(&tmp[i]);
+        bool current = atomic_load(&S.gen) == gen;
+        for (size_t i = 0; i < m; i++)
+            if (current) fresh += merge_entry(&tmp[i]);
+            else free(tmp[i].text);
         bool caught_up = S.incremental && !fresh;
         pthread_mutex_unlock(&S.lock);
         free(tmp);
@@ -298,6 +383,7 @@ done:
                 size_t w = 0;
                 for (size_t i = 0; i < S.n; i++)
                     if (S.a[i].mark == S.epoch) S.a[w++] = S.a[i];
+                    else free(S.a[i].text);
                 if (w != S.n) S.n = w, ht_rebuild();
             }
             S.fetching = false;
@@ -466,6 +552,40 @@ unsigned game_search_count(const SearchFilter *f) {
     return c;
 }
 
+static void clean_text(char *s) {  // (the menu's font draws what the game's names get cleaned of no better)
+    extern int username_clean(uint8_t *s, size_t len);  // runtime/services/ssl.c
+    if (g_settings.clean_usernames) username_clean((uint8_t *)s, strlen(s));
+    size_t n = strlen(s);
+    while (n && s[n - 1] == ' ') s[--n] = 0;
+}
+
+typedef struct { int64_t created; uint32_t idx; } Found;
+static int cmp_newest(const void *a, const void *b) {
+    const Found *x = a, *y = b;
+    if (x->created != y->created) return x->created < y->created ? 1 : -1;
+    return x->idx < y->idx ? -1 : x->idx > y->idx;  // (the same second: the order the list was read in, so pages never overlap)
+}
+
+unsigned game_search_list(const SearchFilter *f, unsigned from, unsigned n, SearchRow *rows) {
+    unsigned total = 0;
+    memset(rows, 0, n * sizeof *rows);
+    pthread_mutex_lock(&S.lock);
+    Found *found = S.n ? malloc(S.n * sizeof *found) : NULL;
+    for (size_t i = 0; found && i < S.n; i++)
+        if (match(&S.a[i], f)) found[total++] = (Found){.created = S.a[i].created, .idx = (uint32_t)i};
+    if (total) qsort(found, total, sizeof *found, cmp_newest);
+    for (unsigned i = 0; i < n && from < total && i < total - from; i++) {
+        const Entry *e = &S.a[found[from + i].idx];
+        memcpy(rows[i].id, e->id, 12);
+        snprintf(rows[i].title, sizeof rows[i].title, "%s", text_field(e, TEXT_TITLE));
+        snprintf(rows[i].owner, sizeof rows[i].owner, "%s", text_field(e, TEXT_MAKER));
+        clean_text(rows[i].title), clean_text(rows[i].owner);
+    }
+    pthread_mutex_unlock(&S.lock);
+    free(found);
+    return total;
+}
+
 void game_search_refresh(void) {
     pthread_mutex_lock(&S.lock);
     if (!S.fetching) start_list(true);
@@ -481,15 +601,12 @@ static uint64_t rng(void) {
     return s;
 }
 
-static void clean_text(char *s) {  // (the menu's font draws what the game's names get cleaned of no better)
-    extern int username_clean(uint8_t *s, size_t len);  // runtime/services/ssl.c
-    if (g_settings.clean_usernames) username_clean((uint8_t *)s, strlen(s));
-    size_t n = strlen(s);
-    while (n && s[n - 1] == ' ') s[--n] = 0;
-}
+typedef struct { SearchFilter f; char id[12]; } Ask;  // id: that course ("": a random one of the matches)
 
 static void *roll_thread(void *arg) {
-    SearchFilter f = *(SearchFilter *)arg;
+    SearchFilter f = ((Ask *)arg)->f;
+    char want[12];
+    memcpy(want, ((Ask *)arg)->id, 12);
     free(arg);
     char domain[64], maker[12];
     SearchCourse out;
@@ -501,7 +618,7 @@ static void *roll_thread(void *arg) {
         goto finish;
     }
     pthread_mutex_lock(&S.lock);
-    bool need_played = f.unplayed && !S.played_known;
+    bool need_played = !want[0] && f.unplayed && !S.played_known;
     pthread_mutex_unlock(&S.lock);
     if (need_played) {
         state = 4, snprintf(err, sizeof err, "Your played list is not loaded yet, so \"unplayed\" cannot be told");
@@ -509,17 +626,28 @@ static void *roll_thread(void *arg) {
     }
     for (int attempt = 0; attempt < 12; attempt++) {
         Entry pick = {{0}};
+        SearchCourse listed = {{0}};  // (the pick's words, copied while the list is held)
         size_t idx = 0;
         unsigned gen, seen = 0;
         pthread_mutex_lock(&S.lock);
         gen = atomic_load(&S.gen);
         for (size_t i = 0; i < S.n; i++) {  // (one pass: each match is kept with a chance of one in the number met so far)
+            if (want[0]) {
+                if (!S.a[i].dead && !strcmp(S.a[i].id, want)) pick = S.a[i], idx = i, seen = 1;
+                continue;
+            }
             if (!match(&S.a[i], &f)) continue;
             if (rng() % ++seen == 0) pick = S.a[i], idx = i;
         }
+        if (seen) {
+            snprintf(listed.title, sizeof listed.title, "%s", text_field(&S.a[idx], TEXT_TITLE));
+            snprintf(listed.description, sizeof listed.description, "%s", text_field(&S.a[idx], TEXT_DESCRIPTION));
+            snprintf(listed.owner, sizeof listed.owner, "%s", text_field(&S.a[idx], TEXT_MAKER));
+        }
         pthread_mutex_unlock(&S.lock);
         if (!seen) {
-            state = 3;
+            if (want[0]) state = 4, snprintf(err, sizeof err, "That course is no longer there");
+            else state = 3;
             goto finish;
         }
         char url[256];
@@ -529,10 +657,11 @@ static void *roll_thread(void *arg) {
         Json *j = st == 200 ? json_parse(r.body, r.len) : NULL;
         bool gone = st == 404 || st == 500 || (j && json_bool(json_get(j, "deleted"), false));  // (a course that is not there: a 500 as well)
         http_free(&r);
-        memset(&out, 0, sizeof out);
+        out = listed;
         memcpy(out.id, pick.id, 12);
         out.style = pick.style, out.theme = pick.theme, out.tag1 = pick.tag1, out.tag2 = pick.tag2;
         out.clears = pick.clears, out.tries = pick.tries, out.clear_check_ms = pick.ms;
+        out.plays = pick.plays, out.created = pick.created;
         if (j && !gone) {
             out.verified = true;
             out.created = parse_time(json_str(json_get(j, "created"), ""));
@@ -541,10 +670,11 @@ static void *roll_thread(void *arg) {
             out.tries = (uint32_t)json_num(json_get(j, "tries"), 0);
             snprintf(out.title, sizeof out.title, "%s", json_str(json_get(j, "title"), ""));
             snprintf(out.owner, sizeof out.owner, "%s", json_str(json_get(json_get(j, "owner"), "username"), ""));
-            clean_text(out.title), clean_text(out.owner);
+            snprintf(out.description, sizeof out.description, "%s", json_str(json_get(j, "description"), ""));
         }
+        clean_text(out.title), clean_text(out.owner), clean_text(out.description);
         json_free(j);
-        if (gone || (out.verified && f.uncleared && out.clears)) {  // (gone, or cleared since the list was read: draw another)
+        if (gone || (!want[0] && out.verified && f.uncleared && out.clears)) {  // (gone, or cleared since the list was read: draw another)
             pthread_mutex_lock(&S.lock);
             if (atomic_load(&S.gen) == gen && idx < S.n && !strcmp(S.a[idx].id, pick.id)) {
                 if (gone) S.a[idx].dead = 1;
@@ -566,21 +696,33 @@ finish:
     return NULL;
 }
 
-void game_search_roll(const SearchFilter *f) {
+static void ask(const Ask *a) {
     pthread_mutex_lock(&S.lock);
     if (S.rolling) {
         pthread_mutex_unlock(&S.lock);
         return;
     }
-    SearchFilter *arg = malloc(sizeof *arg);
+    Ask *arg = malloc(sizeof *arg);
     pthread_t t;
     if (arg) {
-        *arg = *f;
+        *arg = *a;
         S.rolling = true, S.roll_state = 1;
         if (pthread_create(&t, NULL, roll_thread, arg)) S.rolling = false, S.roll_state = 4, snprintf(S.roll_err, sizeof S.roll_err, "Could not start"), free(arg);
         else pthread_detach(t);
     }
     pthread_mutex_unlock(&S.lock);
+}
+
+void game_search_roll(const SearchFilter *f) {
+    Ask a = {.f = *f};
+    ask(&a);
+}
+
+void game_search_show(const char *id) {
+    Ask a;
+    memset(&a, 0, sizeof a);
+    snprintf(a.id, sizeof a.id, "%s", id);
+    ask(&a);
 }
 
 int game_search_result(SearchCourse *out, char err[96]) {

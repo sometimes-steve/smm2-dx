@@ -80,7 +80,7 @@ The menu is part of the game: press **F1** (or Esc) to open it, and Q / E to fli
   palette, Ctrl+Z to undo.
 - **Online play and uploads** through your own OpenCourse World account.
 - **Find new courses.** The Search tab looks for courses nobody has cleared and you have never played, and takes you
-  straight to one in the game.
+  straight to one in the game. It can also search by words in the course's name or description, or by maker, and list the matches.
 - **Your numbers.** A Stats tab (play time, sessions, characters, game styles) that stays on your PC, and a Leaderboards
   tab that shows where you stand on OpenCourse World.
 - **A Mii editor.** Build a library of Miis, edit them with pictures instead of menus, or paste a MiiCharacters.com link.
