@@ -1733,6 +1733,15 @@ static void tab_about(void) {  // (the Controls tab)
         settings_save();
         input_pads_reassign();
     }
+    opt_section("Stick Dead Zones");
+    if (opt_int("Left Stick", &g_settings.deadzone_left, 0, DEADZONE_MAX, 1, 0, "%d%%",
+                "How far the left stick has to move before the game sees it. Raise it if a character walks or drifts on "
+                "its own. Applies to every controller, in the game only.", "Off"))
+        settings_save();
+    if (opt_int("Right Stick", &g_settings.deadzone_right, 0, DEADZONE_MAX, 1, 0, "%d%%",
+                "How far the right stick has to move before the game sees it. Raise it if the view scrolls on its own. "
+                "Applies to every controller, in the game only.", "Off"))
+        settings_save();
     controls_bindings_rows();
     opt_section("Menu Shortcuts");
     opt_action("Open or Close the Menu", "F1, Esc", "F1, Esc, the controller's Home / Xbox / PlayStation button, or Back + Start.", true);

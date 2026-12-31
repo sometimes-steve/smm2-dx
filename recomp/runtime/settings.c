@@ -143,6 +143,8 @@ void settings_load(void) {
         else if (!strcmp(key, "inv_keys")) g_settings.inv_keys = atoi(val) != 0;
         else if (!strcmp(key, "dpad_move")) g_settings.dpad_move = atoi(val) != 0;
         else if (!strcmp(key, "pads_from_p2")) g_settings.pads_from_p2 = atoi(val) != 0;
+        else if (!strcmp(key, "deadzone_left")) g_settings.deadzone_left = atoi(val);
+        else if (!strcmp(key, "deadzone_right")) g_settings.deadzone_right = atoi(val);
         else if (!strcmp(key, "move_360")) g_settings.move_360 = atoi(val) != 0;
         else if (!strcmp(key, "blur_removal")) g_settings.blur_removal = atoi(val) != 0;
         else if (!strcmp(key, "hide_hero_icon")) g_settings.hide_hero_icon = atoi(val) != 0;
@@ -174,6 +176,10 @@ void settings_load(void) {
     fclose(f);
     if (!tip_key) g_settings.menu_tip_seen = true;  // (a settings file from before the note: not a first launch)
     if (!aspect_key) g_settings.aspect_asked = true;  // (likewise: the aspect ratio was chosen already)
+    if (g_settings.deadzone_left < 0) g_settings.deadzone_left = 0;
+    if (g_settings.deadzone_left > DEADZONE_MAX) g_settings.deadzone_left = DEADZONE_MAX;
+    if (g_settings.deadzone_right < 0) g_settings.deadzone_right = 0;
+    if (g_settings.deadzone_right > DEADZONE_MAX) g_settings.deadzone_right = DEADZONE_MAX;
     if (g_settings.volume < 0) g_settings.volume = 0;
     if (g_settings.volume > 2) g_settings.volume = 2;
     if (!(g_settings.menu_scale >= 0.5f)) g_settings.menu_scale = 0.5f;
@@ -233,6 +239,8 @@ void settings_save(void) {
     fprintf(f, "inv_keys = %d\n", g_settings.inv_keys);
     fprintf(f, "dpad_move = %d\n", g_settings.dpad_move);
     fprintf(f, "pads_from_p2 = %d\n", g_settings.pads_from_p2);
+    fprintf(f, "deadzone_left = %d\n", g_settings.deadzone_left);
+    fprintf(f, "deadzone_right = %d\n", g_settings.deadzone_right);
     fprintf(f, "move_360 = %d\nblur_removal = %d\nhide_hero_icon = %d\n", g_settings.move_360, g_settings.blur_removal,
             g_settings.hide_hero_icon);
     static const char *const prompts[] = {"auto", "nintendo", "xbox", "playstation"};

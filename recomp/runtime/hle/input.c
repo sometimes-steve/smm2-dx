@@ -818,6 +818,17 @@ uint64_t input_buttons_now(void) {
 
 static int32_t clamp_axis(int32_t v) { return v > 32767 ? 32767 : v < -32767 ? -32767 : v; }
 
+// A controller stick through its dead zone (Controls tab, dx-17): inside it the stick is at rest; outside, the rest of
+// the travel is stretched back over the whole range, so there is no jump at the edge and full tilt stays full. Round, so
+// diagonals are treated like the straight directions.
+static void dead_zone(int32_t *x, int32_t *y, int percent) {
+    if (percent <= 0) return;
+    double zone = 32767.0 * percent / 100, len = hypot(*x, *y);
+    if (len <= zone) { *x = *y = 0; return; }
+    double k = (len - zone) / (32767.0 - zone) * 32767.0 / len;
+    *x = clamp_axis((int32_t)lround(*x * k)), *y = clamp_axis((int32_t)lround(*y * k));
+}
+
 // NpadFullKeyState / NpadHandheldState / NpadJoy*State share this layout (0x28 bytes):
 // {int64 sampling, u64 buttons, AnalogStick L {x,y}, AnalogStick R {x,y}, u32 attributes}
 // (single: GetNpadState, x1 = the id; else one entry of GetNpadStates)
@@ -831,9 +842,12 @@ static void fill_state(Cpu *c, uint8_t *s, uint32_t id, bool single) {
         if (!extra_connected(i) || padscript_active()) return;
         bool menu = menu_input_captured();
         uint64_t b = menu ? 0 : extra_buttons[i] | (i == 0 ? script2_buttons : 0);
-        int32_t lx = menu ? 0 : clamp_axis(extra_lx[i] + (i == 0 ? script2_lx : 0));
-        int32_t ly = menu ? 0 : clamp_axis(extra_ly[i] + (i == 0 ? script2_ly : 0));
-        int32_t rx = menu ? 0 : extra_rx[i], ry = menu ? 0 : extra_ry[i];
+        int32_t slx = extra_lx[i], sly = extra_ly[i], srx = extra_rx[i], sry = extra_ry[i];  // the sticks
+        dead_zone(&slx, &sly, g_settings.deadzone_left);
+        dead_zone(&srx, &sry, g_settings.deadzone_right);
+        int32_t lx = menu ? 0 : clamp_axis(slx + (i == 0 ? script2_lx : 0));
+        int32_t ly = menu ? 0 : clamp_axis(sly + (i == 0 ? script2_ly : 0));
+        int32_t rx = menu ? 0 : srx, ry = menu ? 0 : sry;
         if (lx < -16000) b |= 1ull << 16;
         if (ly > 16000) b |= 1ull << 17;
         if (lx > 16000) b |= 1ull << 18;
@@ -901,9 +915,12 @@ static void fill_state(Cpu *c, uint8_t *s, uint32_t id, bool single) {
         if (g_inject_plus > 0) { until = renderer_present_count() + 10; g_inject_plus = 0; }
         if (renderer_present_count() < until) b |= 1ull << BTN_PLUS;
     }
-    int32_t lx = clamp_axis((menu ? 0 : key_lx + pad_lx + touch_lx) + script_lx);
-    int32_t ly = clamp_axis((menu ? 0 : key_ly + pad_ly + touch_ly) + script_ly);
-    int32_t rx = clamp_axis((menu ? 0 : key_rx + pad_rx) + script_rx), ry = clamp_axis((menu ? 0 : key_ry + pad_ry) + script_ry);
+    int32_t slx = pad_lx, sly = pad_ly, srx = pad_rx, sry = pad_ry;  // the controller's sticks (keys have no dead zone)
+    dead_zone(&slx, &sly, g_settings.deadzone_left);
+    dead_zone(&srx, &sry, g_settings.deadzone_right);
+    int32_t lx = clamp_axis((menu ? 0 : key_lx + slx + touch_lx) + script_lx);
+    int32_t ly = clamp_axis((menu ? 0 : key_ly + sly + touch_ly) + script_ly);
+    int32_t rx = clamp_axis((menu ? 0 : key_rx + srx) + script_rx), ry = clamp_axis((menu ? 0 : key_ry + sry) + script_ry);
     extern bool mirror_input(void);  // mirror mode, the world on screen (runtime/hle/mirror.c): left and right swap
     bool mirrored = !menu && mirror_input();
     if (mirrored) {

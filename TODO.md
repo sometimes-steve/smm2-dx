@@ -25,7 +25,7 @@ that is done may be cut to a summary).
 - 💡 dx-14 In-Game Updating
 - 💡 dx-15 Record course plays and replay them with the same inputs
 - 💡 dx-16 Automatically back up saves and restore an earlier backup
-- 💡 dx-17 Test controllers and adjust stick dead zones
+- 🟡 dx-17 Test controllers and adjust stick dead zones
 - 💡 dx-18 Race a ghost of your personal best
 - 💡 dx-19 Support controller rumble with adjustable intensity
 - 💡 dx-20 Capture screenshots with course details
@@ -678,6 +678,11 @@ If feasible, use a separate recovery slot, preserve the player's normal saved co
 ### dx-17 Test controllers and adjust stick dead zones
 
 *Labels: menu-ui, controller, roadmap, enhancement. Opened 2026-11-13.*
+
+#### Status (2026-12-31): dead zones shipped in 0.9.6
+
+Done: a dead zone for each stick under Settings > Controls (one pair for all controllers), tested by `recomp/tools/test_deadzone.py`. Still to do: the
+controller test view with raw and processed readings, per-controller settings, and the reconnect handling in it.
 
 #### Goal
 

@@ -22,6 +22,8 @@ enum { LANG_AUTO = 0, N_LANGUAGES = 12 };
 extern const char *const g_language_codes[N_LANGUAGES];  // what the game is told: "ja", "en-US", "es", ...
 extern const char *const g_language_names[N_LANGUAGES];  // for the menu ("Auto", "Japanese", ..., "Spanish")
 
+#define DEADZONE_MAX 40  // the largest stick dead zone that can be set, %
+
 typedef struct {
     int aspect;          // ASPECT_*: unlocked = fill the window (wider/taller views), original = 16:9 with bars
     bool fullscreen;
@@ -46,6 +48,8 @@ typedef struct {
     bool dpad_move;      // the d-pad (and arrow keys) move Link like the stick
     bool pads_from_p2;   // every controller is player 2, 3, 4 (the keyboard / on-screen controls stay player 1):
                          // runtime/hle/input.c
+    int deadzone_left;   // Controls tab (dx-17): each controller stick's dead zone, % of full tilt (0 = the stick as it reads):
+    int deadzone_right;  // runtime/hle/input.c
     bool move_360;       // analog movement in any direction (the game snaps the stick to 8): runtime/hle/qol.c
     bool blur_removal;   // no tilt-shift blur at the top / bottom of the screen
     bool hide_hero_icon; // no Hero Mode icon on the HUD

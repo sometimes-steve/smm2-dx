@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.6 "Steady Hands" - 2026-12-31
+
+### New
+
+- **Stick dead zones (dx-17).** Settings > Controls has a dead zone for the left stick and one for the right, from Off to 40%. Raise one if a
+  character walks, or the view scrolls, on its own. A stick at full tilt still reaches full tilt. Both are off by default, and apply to every
+  controller, in the game only. Tested with a scripted stick, not yet with a real drifting controller.
+
+  <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/controls-deadzones.png?raw=true" alt="Settings, Controls: the Stick Dead Zones section" width="640">
+
 ## 0.9.5 "Good Timing" - 2026-12-30
 
 ### Fixed
