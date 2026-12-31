@@ -43,6 +43,16 @@ that is done may be cut to a summary).
 - ⏸️ dx-32 Handheld mode for the Course Maker, for editing with mouse and keyboard
 - ⏸️ dx-33 Frame interpolation for smoother motion on high refresh rate displays
 - ⏸️ dx-34 GPU timings and shader-preparation status in the performance report
+- 💡 dx-35 Show OpenCourse World's custom tag names
+- 💡 dx-36 Place story mode parts and set its clear conditions in the Course Maker
+- 💡 dx-37 Build over the spawn point
+- 💡 dx-38 Show part descriptions when the mouse is over them in the Course Maker
+- 💡 dx-39 Frame skipping for slow PCs
+- 💡 dx-40 Lower the 3D resolution without lowering the 2D
+- 💡 dx-41 Draw on a render thread for more frame rate
+- 💡 dx-42 Choose which courses the benchmark plays
+- 💡 dx-43 Bring over upstream's Windows fixes
+- 💡 dx-44 No freeze on player death
 
 ## Ideas
 
@@ -538,6 +548,33 @@ Each element can be turned on or off on its own, and moved and resized.
 *Labels: build-helper, roadmap. Opened 2026-11-11.*
 
 Update the game without leaving the app.
+
+#### What we found (2026-12-30)
+
+GitHub releases are enough: no server or new service is needed.
+
+Already there:
+
+- The app asks GitHub for the latest release and shows "New version available", which opens the download page (`runtime/ui/launcher.c`).
+- Every release has the same asset, `smm2-dx-windows-x64.zip`, and GitHub publishes its SHA-256.
+- The zip leaves out saves, settings, mods and game files (`tools/package_release.py`), so unpacking over an install keeps them.
+- The game code carries the ID of the build that made it (`GAMELIB_ID`, `runtime/gamelib.h`), so an outdated one can be detected and recompiled.
+
+To build:
+
+1. Make the button "Update and restart", with download progress.
+2. Download the zip, check its SHA-256 and unpack it into a temporary folder.
+3. Close the app and let a Python script, run by the newly unpacked Python, swap the files and relaunch (Windows won't overwrite a running exe or DLL).
+4. Keep the old files until the new version starts, so a failed swap can be rolled back.
+
+To decide or watch:
+
+- Each update downloads about 126 MB, mostly zig and Python, which rarely change. Accepting that is simpler than patch-style updates.
+- Builds from source should keep the download-page link, or an update would replace them with the official build.
+- RecompLauncher already brings new releases, and the check is off under it.
+- Unpacking over an install leaves behind files a new version dropped. A file list in each release would let the updater delete them.
+- The SHA-256 catches a broken download, not a compromised GitHub account. That would need signed releases.
+- Suggested first step (not yet decided): offer it on the start screen only, where no course is running.
 
 ### dx-15 Record course plays and replay them with the same inputs
 
@@ -1082,6 +1119,77 @@ Add an optional on-screen view that shows the controller buttons currently being
 *Labels: enhancement. Opened 2026-11-28.*
 
 Logged for later. Details to be filled in.
+
+### dx-35 Show OpenCourse World's custom tag names
+
+*Labels: ocw, enhancement. Opened 2026-12-30.*
+
+OpenCourse World has tags of its own, such as "Troll". The Switch version with the OCW mod installed shows their names; the recomp shows the original game's names.
+
+Requested upstream in [smm2recomp/smm2recomp#177](https://github.com/smm2recomp/smm2recomp/issues/177). The reporter says the OCW tags appear to be the original ones renamed, not new ones: searching for "Single Player" returns the courses OCW tags "Troll". Not checked here: whether SMM2-DX shows the same thing, and the full list of renames.
+
+### dx-36 Place story mode parts and set its clear conditions in the Course Maker
+
+*Labels: editor, enhancement. Opened 2026-12-30.*
+
+Requested in [smm2recomp/smm2recomp#80](https://github.com/smm2recomp/smm2recomp/issues/80). Story Mode uses parts the Course Maker never offers, such as Stone, Toad and caged Toadette, and clear conditions of its own.
+
+Upstream's answer: make them placeable as a mod, off by default. To work out first: whether the editor can save them, and whether a course using them can be uploaded to and played from OpenCourse World.
+
+### dx-37 Build over the spawn point
+
+*Labels: editor, enhancement. Opened 2026-12-30.*
+
+Requested in [smm2recomp/smm2recomp#171](https://github.com/smm2recomp/smm2recomp/issues/171). Allow placing parts in the start area of a course, which the Course Maker keeps clear. As with any editor mod, check what happens to such a course on OpenCourse World.
+
+### dx-38 Show part descriptions when the mouse is over them in the Course Maker
+
+*Labels: editor, enhancement. Opened 2026-12-30.*
+
+Requested in [smm2recomp/smm2recomp#180](https://github.com/smm2recomp/smm2recomp/issues/180): a part's description appears as a tooltip on hover.
+
+### dx-39 Frame skipping for slow PCs
+
+*Labels: performance, enhancement. Opened 2026-12-30.*
+
+Requested in [smm2recomp/smm2recomp#39](https://github.com/smm2recomp/smm2recomp/issues/39): draw fewer frames so the game keeps full speed on a PC that can't manage 60. The game's own 30 fps mode does not work for this in SMM2, and upstream says its attempt at running two updates per drawn frame broke. See also dx-33.
+
+### dx-40 Lower the 3D resolution without lowering the 2D
+
+*Labels: performance, enhancement. Opened 2026-12-30.*
+
+Requested in [smm2recomp/smm2recomp#168](https://github.com/smm2recomp/smm2recomp/issues/168): for weak PCs, scale down the 3D models while menus and 2D art stay sharp. The rest of that request (a choice of resolutions) the Video tab already has in part.
+
+### dx-41 Draw on a render thread for more frame rate
+
+*Labels: performance. Opened 2026-12-30.*
+
+From [smm2recomp/smm2recomp#169](https://github.com/smm2recomp/smm2recomp/pull/169), open upstream when noted: the CPU and GPU work at the same time and the GPU copies fewer textures. Its author measures about 38% more fps in 3D World when the CPU is the limit. Not measured here.
+
+### dx-42 Choose which courses the benchmark plays
+
+*Labels: menu-ui, performance. Opened 2026-12-30.*
+
+From [smm2recomp/smm2recomp#167](https://github.com/smm2recomp/smm2recomp/issues/167): more test courses (other game styles, a night course, a crowd of enemies) and a screen to pick them.
+
+### dx-43 Bring over upstream's Windows fixes
+
+*Labels: performance, bug. Opened 2026-12-30.*
+
+Found by reading the code here: each of these appears to be missing. None has been reproduced.
+
+- Guest thread stacks are committed, not reserved, so Windows counts about 12 GB against its limit ([smm2recomp/smm2recomp#153](https://github.com/smm2recomp/smm2recomp/pull/153)).
+- Short waits use `nanosleep`, which on Windows can wake 15.6 ms late: frame pacing, audio and guest waits ([smm2recomp/smm2recomp#143](https://github.com/smm2recomp/smm2recomp/pull/143), [smm2recomp/smm2recomp#144](https://github.com/smm2recomp/smm2recomp/pull/144), [smm2recomp/smm2recomp#147](https://github.com/smm2recomp/smm2recomp/pull/147)).
+- A new voice starts from the last voice's mix volumes, a loud pop on some course-start jumps ([smm2recomp/smm2recomp#150](https://github.com/smm2recomp/smm2recomp/issues/150)).
+- At 1440p, Match display draws at 2304 x 1296 and stretches it, which looks soft ([smm2recomp/smm2recomp#92](https://github.com/smm2recomp/smm2recomp/issues/92)).
+
+Not checked: [smm2recomp/smm2recomp#141](https://github.com/smm2recomp/smm2recomp/pull/141) (a scaled viewport falling a pixel short) and [smm2recomp/smm2recomp#148](https://github.com/smm2recomp/smm2recomp/pull/148) (display waits counted as the frame's work).
+
+### dx-44 No freeze on player death
+
+*Labels: enhancement. Opened 2026-12-30.*
+
+A mod upstream added in [smm2recomp/smm2recomp#175](https://github.com/smm2recomp/smm2recomp/pull/175): the game does not pause the action when a player dies. Related to dx-11.
 
 ## On hold
 
