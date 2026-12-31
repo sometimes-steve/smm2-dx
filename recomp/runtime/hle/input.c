@@ -591,7 +591,7 @@ RT_ON_RESET(input_reboot_reset) { g_pad_obj = 0; g_inject_plus = 0; }  // (reboo
 //                                a press of A after its page comes up ("[ctl] course <id>: started" or the reason in the log)
 //   face                         open Change Face, as the Mii Editor's Play as This Mii does (Course World must be open)
 //   quit                         the game ends
-static uint64_t ctl_buttons;
+static uint64_t ctl_buttons, ctl_buttons2;  // (2: player 2's, with LARECOMP_INPUT2 set so that it is connected)
 static void ctl_poll(void) {
     static const char *path;
     static int init;
@@ -611,7 +611,13 @@ static void ctl_poll(void) {
     off += (long)(end - buf) + 1;
     char *save = NULL;
     for (char *line = strtok_r(buf, "\r\n", &save); line; line = strtok_r(NULL, "\r\n", &save)) {
-        if (!strncmp(line, "pad ", 4)) {
+        if (!strncmp(line, "pad2 ", 5)) {
+            uint64_t m = 0, bit;
+            char *s2 = NULL;
+            for (char *t = strtok_r(line + 5, "+ ", &s2); t; t = strtok_r(NULL, "+ ", &s2))
+                if (padscript_parse_button(t, &bit)) m |= bit;
+            ctl_buttons2 = m;
+        } else if (!strncmp(line, "pad ", 4)) {
             uint64_t m = 0;
             char *s2 = NULL;
             for (char *t = strtok_r(line + 4, "+ ", &s2); t; t = strtok_r(NULL, "+ ", &s2)) {
@@ -777,7 +783,7 @@ void input_frame(uint64_t frame) {
             else if (!strcmp(name, "STICK_RIGHT")) x2 = 32767;
             for (int i = 0; i < 16; i++) if (!strcmp(name, names[i])) b2 |= 1ull << i;
         }
-        script2_buttons = b2, script2_lx = x2, script2_ly = y2;
+        script2_buttons = b2 | ctl_buttons2, script2_lx = x2, script2_ly = y2;
     }
     script_buttons = b;
     script_lx = lx;
