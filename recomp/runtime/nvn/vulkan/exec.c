@@ -137,7 +137,7 @@ static int vk_counter_mode(void) {
 // the 30 mode plays at full speed. The game picks its mode from these counters (GPU time per frame), as on the Switch;
 // but our frames can be slow for reasons its GPU time doesn't show (command translation, a slower CPU). So each
 // presented frame's busy time is measured (present to present, minus the time the presenting thread was blocked in
-// kernel waits and sleeps: idle - the game waits for vsync through its own threads); when
+// kernel waits and sleeps, the 60 Hz pacing sleep and the display's acquire / present (device.c): idle); when
 // frames don't fit 60 (12 of the last 60 over 16.2 ms), the counters report a frame of at least PACE_SLOW_NS: the game
 // takes its 30 fps mode, at full speed. Back to the real times after 2 s with headroom (busy under 13 ms on average,
 // at most 2 of the last 60 frames over). The game itself also tries 60 again now and then.
@@ -1139,6 +1139,23 @@ static void apply_scissor(void) {
 static void set_viewport(float x, float y, float w, float h, float zn, float zf) {
     if (w <= 0) w = 1;
     if (h == 0) h = 1;
+    // A scaled viewport that ends inside the target's last column or row of pixels ends at the target's edge: the
+    // game's own dynamic resolution (3D World: 1408x792, ...) at 0.6 gives an 845-pixel target and a viewport 844.8
+    // wide. Vulkan samples at pixel centres, so a conformant driver draws the last column once the viewport reaches
+    // pass_w - 0.5; Intel's Windows driver (UHD 630) draws nothing in a pixel the viewport covers only part of, so that
+    // column kept what the new image's memory held, and the bloom spread it into a glow at the right edge. On a
+    // conformant driver a far edge in [pass_w - 1, pass_w - 0.5) now draws the last column too (it didn't before).
+    // h is never 0 here but can be negative (a viewport the guest flipped): its far (bottom) edge is then y, not y + h,
+    // and it moves to the target's edge with the top edge, y + h, kept. (A fractional near edge, x or y, loses its first
+    // column or row on Intel the same way; they are left as they are: the scaled scene passes start at 0, and the
+    // letterbox offset, vp_ox / vp_oy, puts the 16:9 UI box inside a window-sized target the full-window draws have
+    // already covered, so what shows there isn't stale memory.)
+    if (vp_sx != 1 && x + w > (float)pass_w - 1 && x + w < (float)pass_w) w = (float)pass_w - x;
+    float y1 = h > 0 ? y + h : y;
+    if (vp_sy != 1 && y1 > (float)pass_h - 1 && y1 < (float)pass_h) {
+        if (h > 0) h = (float)pass_h - y;
+        else { h += y - (float)pass_h; y = (float)pass_h; }
+    }
     VkViewport vp = {x, y + h, w, -h, fminf(fmaxf(zn, 0), 1), fminf(fmaxf(zf, 0), 1)};
     if (!ss_need(SS_VP, !memcmp(&vp, &ss.vp, sizeof vp))) return;
     ss.vp = vp;

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.5 "Good Timing" - 2026-12-30
+
+### Fixed
+
+Upstream's Windows fixes (dx-43). **They are implemented but not tested:** the build and the automated tests pass and the game runs, but apart
+from the memory figure, what each fix is meant to change has not been checked in play.
+
+- **The game asks Windows for much less memory.** It counted about 12 GB against Windows' limit while using under 5 GB; it now counts under 5 GB.
+- **Timing is more precise.** Frame pacing, sound and the game's own short waits use high resolution timers, so they no longer wake up to 16 ms late.
+- **Waiting for the display no longer counts as the game being slow.**
+- **No loud pop on the jump at the start of some courses.**
+- **Sharper picture at 1440p.** Internal resolution Match Display drew at 2304 x 1296 and stretched it; it now draws at 2688 x 1512.
+- **No uncovered column or row at the picture's edge** when the game scales its own resolution (seen on Intel graphics).
+
 ## 0.9.4 "Word Search" - 2026-12-29
 
 ### New

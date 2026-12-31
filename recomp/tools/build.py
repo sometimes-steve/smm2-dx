@@ -1043,7 +1043,8 @@ def link_runtime(units, runtime_exe, imp_lib):
     step(f'linking {runtime_exe.name}')
     # the Makefile's order: runtime, Mbed TLS, the Vulkan backend, the setup screen, ImGui (then the icon and the shim)
     order = [u.obj for g in ('rt', 'mbedtls', 'backend', 'ui', 'imgui', 'bergamot') for u in units if u.group == g]
-    ld = ['-Wl,--stack,16777216', f'-L{fwd(DEPS_DIR / "lib")}', '-lSDL3', '-lwinmm', '-lole32', '-lshell32',
+    # (--stack: every thread's stack reserve, committed as it grows; the guest threads' 256 MB, runtime/kernel.c thread_start)
+    ld = ['-Wl,--stack,268435456', f'-L{fwd(DEPS_DIR / "lib")}', '-lSDL3', '-lwinmm', '-lole32', '-lshell32',
           '-lcomdlg32', '-lgdi32', '-luuid', '-lshaderc_shared', '-lws2_32', '-lbcrypt', '-Wl,--export-all-symbols',
           f'-Wl,--out-implib,{fwd(imp_lib)}']
     if BERGAMOT:

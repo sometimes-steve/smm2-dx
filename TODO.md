@@ -51,7 +51,7 @@ that is done may be cut to a summary).
 - 💡 dx-40 Lower the 3D resolution without lowering the 2D
 - 💡 dx-41 Draw on a render thread for more frame rate
 - 💡 dx-42 Choose which courses the benchmark plays
-- 💡 dx-43 Bring over upstream's Windows fixes
+- 🟡 dx-43 Bring over upstream's Windows fixes
 - 💡 dx-44 No freeze on player death
 
 ## Ideas
@@ -1175,6 +1175,8 @@ From [smm2recomp/smm2recomp#167](https://github.com/smm2recomp/smm2recomp/issues
 ### dx-43 Bring over upstream's Windows fixes
 
 *Labels: performance, bug. Opened 2026-12-30.*
+
+**Implemented in 0.9.5 "Good Timing" (2026-12-30), not tested.** All the fixes below, including the two listed as not checked, are in (see `CHANGELOG.md`). Only the memory figure has been checked in a running game. Still to test: frame pacing and sound timing, the pop, the 1440p picture and the edge column.
 
 Found by reading the code here: each of these appears to be missing. None has been reproduced.
 

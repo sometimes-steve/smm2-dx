@@ -196,7 +196,13 @@ static int decode_voice(Voice *v, int ch, ChanState *cs, int16_t *out, int need)
 static int voice_prepare(Renderer *r, Voice *v) {
     int nch = v->chans > 6 ? 6 : v->chans;
     if (v->is_new) {
-        for (int c = 0; c < nch; c++) memset(&r->chst[v->chan_ids[c] % r->voices], 0, sizeof(ChanState));
+        // a new voice on a channel resource starts from that resource's current mix volumes, not
+        // the last ones the previous voice played with (VoiceChannelResource.UpdateState)
+        for (int c = 0; c < nch; c++) {
+            memset(&r->chst[v->chan_ids[c] % r->voices], 0, sizeof(ChanState));
+            ChanRes *cr = &r->chres[v->chan_ids[c] % r->voices];
+            memcpy(cr->prev, cr->mix, sizeof cr->prev);
+        }
         v->prev_volume = v->volume;
         v->is_new = 0;
     }
@@ -799,15 +805,14 @@ static void *renderer_tick(void *arg) {
     }
     while (!r->quit) {
         if (r->stream) {
-            while (SDL_GetAudioStreamQueued(r->stream) >= target && !r->quit) {
-                struct timespec ts = {0, 1000000};
-                nanosleep(&ts, NULL);
-            }
+            // (SDL_DelayNS, not nanosleep: on Windows a 1 ms nanosleep may take the 15.6 ms scheduler tick, longer
+            // than the queue lasts; SDL's wait is a high resolution timer)
+            while (SDL_GetAudioStreamQueued(r->stream) >= target && !r->quit) SDL_DelayNS(1000000);
         } else {
             clock_gettime(CLOCK_MONOTONIC, &now);
             uint64_t t = now.tv_sec * 1000000000ull + now.tv_nsec;
             if (!next) next = t;
-            if (next > t) { struct timespec ts = {0, (long)(next - t)}; nanosleep(&ts, NULL); }
+            if (next > t) SDL_DelayNS(next - t);
             next += (uint64_t)N * 1000000000ull / r->sample_rate;
         }
         pthread_mutex_lock(&r->lock);
@@ -1325,16 +1330,14 @@ static void *audout_thread(void *arg) {
         uint64_t size = 0, tag = 0, data = 0;
         if (a->state == 0 && a->queued) { size = a->sizes[0]; tag = a->tags[0]; data = a->datas[0]; }
         pthread_mutex_unlock(&a->lock);
-        if (!size) { struct timespec ts = {0, 1000000}; nanosleep(&ts, NULL); continue; }
+        if (!size) { SDL_DelayNS(1000000); continue; }  // (not nanosleep: see renderer_tick)
         uint64_t frames = size / (2 * ch);
         if (a->stream) {
             apply_gain(a->stream);
             if (data) SDL_PutAudioStreamData(a->stream, (const void *)(uintptr_t)data, (int)size);
-            while (SDL_GetAudioStreamQueued(a->stream) > target && !a->quit) { struct timespec ts = {0, 1000000}; nanosleep(&ts, NULL); }
+            while (SDL_GetAudioStreamQueued(a->stream) > target && !a->quit) SDL_DelayNS(1000000);
         } else {
-            uint64_t ns = frames * 1000000000ull / (a->rate ? a->rate : 48000);
-            struct timespec ts = {(time_t)(ns / 1000000000ull), (long)(ns % 1000000000ull)};
-            nanosleep(&ts, NULL);
+            SDL_DelayNS(frames * 1000000000ull / (a->rate ? a->rate : 48000));
         }
         if (a->wav && data) { fwrite((const void *)(uintptr_t)data, 1, size, a->wav); a->wav_bytes += (uint32_t)size; }
         pthread_mutex_lock(&a->lock);
