@@ -27,7 +27,7 @@ that is done may be cut to a summary).
 - 💡 dx-16 Automatically back up saves and restore an earlier backup
 - 🟡 dx-17 Test controllers and adjust stick dead zones
 - 💡 dx-18 Race a ghost of your personal best
-- 💡 dx-19 Support controller rumble with adjustable intensity
+- ✅ dx-19 Support controller rumble with adjustable intensity
 - 💡 dx-20 Capture screenshots with course details
 - 💡 dx-21 Add controller ordering and independent bindings for players 1–4
 - 💡 dx-22 Handle controller reconnection and optional remembered player order
@@ -774,47 +774,6 @@ Related: #38 (recording/replay), #28 (HUD and timer), #4 (personal course librar
 
 **Status:** Feature proposal dependent on recording/replay. First prove a non-interacting ghost can be rendered from a compatible local recording.
 
-### dx-19 Support controller rumble with adjustable intensity
-
-*Labels: menu-ui, controller, roadmap. Opened 2026-11-13.*
-
-#### Goal
-
-Provide controller vibration for supported gameplay events on Windows, with an off switch and adjustable intensity.
-
-The current runtime accepts the game's vibration-device calls but does not produce controller vibration. Implement the game's requests rather than inventing vibration events from guessed gameplay state.
-
-#### Proposed experience
-
-- Add an **Enable Rumble** setting and a strength slider under Controls.
-- Provide a short **Test Rumble** action for the selected controller.
-- Route vibration to the controller assigned to the requesting player.
-- Remember the preference across application restarts.
-- Clearly indicate when a controller does not support rumble.
-
-#### Implementation considerations
-
-Start by tracing which vibration calls SMM2 v3.0.3 actually uses. Translate its vibration values into the capabilities exposed by SDL and the connected controller. Ordinary two-motor rumble is a reasonable first target; exact Switch HD Rumble reproduction is outside the initial scope.
-
-Clamp output and define how overlapping requests, zero-amplitude requests and device changes are handled. Stop outstanding vibration when the game requests it, the controller disconnects, the application exits, or the feature is disabled. Define pause, focus-loss and overlay-menu behavior so vibration cannot become stuck.
-
-Test single-player and supported local multiplayer assignments, including keyboard plus controller. Unsupported devices must continue working normally.
-
-#### Acceptance criteria
-
-- [ ] Supported game vibration requests produce rumble on compatible Windows controllers.
-- [ ] Players can enable/disable rumble and adjust its intensity.
-- [ ] A test action gives brief feedback on the selected controller.
-- [ ] Vibration reaches the correct player's controller.
-- [ ] Stop requests and disabling rumble stop output promptly.
-- [ ] Pausing, focus changes, disconnecting and exiting do not leave vibration running.
-- [ ] Unsupported controllers are handled gracefully.
-- [ ] Preferences survive restart.
-
-Related: #40 (controller testing and dead zones).
-
-**Status:** Feature proposal. First identify the vibration calls used by the game and validate a basic SDL rumble translation on Windows.
-
 ### dx-20 Capture screenshots with course details
 
 *Labels: menu-ui, roadmap. Opened 2026-11-13.*
@@ -1368,6 +1327,13 @@ The benchmark reports frame time and busy time, which tell a player whether the 
 *Labels: roadmap. Opened 2026-11-11. Done in 0.9.1 "Full Commitment" (see `CHANGELOG.md`).*
 
 An Endless Challenge mode where skipping courses is disabled.
+
+### dx-19 Support controller rumble with adjustable intensity
+
+*Labels: menu-ui, controller, roadmap. Opened 2026-11-13. Done in 0.9.7 "Good Vibrations" (see `CHANGELOG.md`).*
+
+Controller vibration as the game asks for it, each player's on their own controller, with an off switch, a strength setting and a test button under
+Settings > Controls. Two-motor rumble only: HD Rumble is not reproduced. Not yet confirmed on a real controller.
 
 ### dx-23 Add a frame-time graph and copyable performance report
 

@@ -1,5 +1,6 @@
 // Vulkan device, window, swapchain and presentation.
 #include <SDL3/SDL.h>
+#include "../../hle/rumble.h"
 #include "../../game.h"
 #include <SDL3/SDL_vulkan.h>
 #include <math.h>
@@ -1111,6 +1112,7 @@ int ui_run(void) {
             if (menu_handle_event(&e)) continue;
             input_handle_event(&e);
         }
+        rumble_update();
         menu_apply_window_requests(window);
         menu_cursor_update();
         atomic_store(&g_display_hz, framegen_display_hz(window));  // (SDL's display state: read on this thread)

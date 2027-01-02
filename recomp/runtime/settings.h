@@ -50,6 +50,8 @@ typedef struct {
                          // runtime/hle/input.c
     int deadzone_left;   // Controls tab (dx-17): each controller stick's dead zone, % of full tilt (0 = the stick as it reads):
     int deadzone_right;  // runtime/hle/input.c
+    bool rumble;         // Controls tab (dx-19): controller vibration as the game asks for it: runtime/hle/rumble.c
+    int rumble_strength; // 10..100 %
     bool move_360;       // analog movement in any direction (the game snaps the stick to 8): runtime/hle/qol.c
     bool blur_removal;   // no tilt-shift blur at the top / bottom of the screen
     bool hide_hero_icon; // no Hero Mode icon on the HUD

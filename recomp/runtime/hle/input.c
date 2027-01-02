@@ -18,6 +18,7 @@
 #include "../settings.h"
 #include "../input_bind.h"
 #include "../padscript.h"
+#include "rumble.h"
 
 enum {
     BTN_A = 0, BTN_B, BTN_X, BTN_Y, BTN_LSTICK, BTN_RSTICK, BTN_L, BTN_R, BTN_ZL, BTN_ZR, BTN_PLUS, BTN_MINUS,
@@ -147,6 +148,11 @@ void input_pads_reassign(void) {
     scanned = false;  // (taken again on the next event)
 }
 
+// A player's controller (0: player 1), NULL if they have none (runtime/hle/rumble.c)
+SDL_Gamepad *input_player_gamepad(int player) {
+    return player == 0 ? pad : player > 0 && player <= EXTRA_PADS ? extra_pad[player - 1] : NULL;
+}
+
 // Forget held keys (the menu took focus); the gamepad is re-read on its next event.
 void input_reset(void) {
     memset(keys_down, 0, sizeof keys_down);
@@ -195,8 +201,8 @@ static bool blocked_for_game(const SDL_Event *e) {
     }
 }
 
-bool input_user_blocked(const SDL_Event *e) {
-    if (blocked_for_game(e)) return true;
+// A test run, which keeps its hands off the player's keyboard, mouse and controllers (see above)
+bool input_scripted(void) {
     static int on = -1;
     if (on < 0) {
         const char *v = getenv("LARECOMP_NO_USER_INPUT");
@@ -204,7 +210,12 @@ bool input_user_blocked(const SDL_Event *e) {
                                  getenv("LARECOMP_HOST_INPUT") || getenv("LARECOMP_BIND_TEST") || getenv("RECOMP_CTL") || padscript_active());
         if (on) LOG("[input] scripted run: keyboard, mouse and controllers ignored\n");
     }
-    if (!on) return false;
+    return on;
+}
+
+bool input_user_blocked(const SDL_Event *e) {
+    if (blocked_for_game(e)) return true;
+    if (!input_scripted()) return false;
     if (test_event(e)) return false;  // (LARECOMP_HOST_INPUT type: / sdlkey: / sdlpad: - the test's own presses)
     switch (e->type) {
     case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: case SDL_EVENT_TEXT_INPUT: case SDL_EVENT_TEXT_EDITING:
@@ -583,6 +594,7 @@ RT_ON_RESET(input_reboot_reset) { g_pad_obj = 0; g_inject_plus = 0; }  // (reboo
 // presented frame, so a run can be steered while it goes, without a window to focus or a key to press (user input is ignored, as in any
 // scripted run). One command per line:
 //   pad <BUTTON>[+<BUTTON>...]   the buttons held from now on (A B X Y L R ZL ZR PLUS MINUS UP DOWN LEFT RIGHT ...); "pad -" lets go
+//   rumble <low> <high>          a vibration request for player 4, as the game would send one (amplitudes 0..1; rumble.c)
 //   shot <path>                  the next presented frame is saved there as a PNG
 //   mark <text>                  a line in the log ("[ctl] mark <text>"), to find the place again
 //   peek <hexaddr> [len]         the game's memory there (up to 512 bytes), as hex in the log: "[ctl] peek <addr>: <hex>"
@@ -632,6 +644,9 @@ static void ctl_poll(void) {
         } else if (!strcmp(line, "debugframe")) {  // (the next frame's draws are logged, as F9 does)
             extern volatile int g_debug_frame_request;
             g_debug_frame_request = 1;
+        } else if (!strncmp(line, "rumble ", 7)) {
+            float v[4] = {0, 160, 0, 320};
+            if (sscanf(line + 7, "%f %f", &v[0], &v[2]) == 2) rumble_send(3u | 3u << 8, v);
         } else if (!strncmp(line, "mark ", 5)) {
             LOG("[ctl] mark %s\n", line + 5);
         } else if (!strncmp(line, "peek ", 5)) {  // (a test driver's read of guest memory: a bad address crashes the game, as it would any code)
@@ -1043,20 +1058,21 @@ HLE_FUNC("_ZN2nn3hid27BindNpadStyleSetUpdateEventERKjPNS_2os15SystemEventTypeENS
     LOG("[input] style set update event bound\n");
 }
 
-// Vibration devices: accepted but inert (the SDK's vibration node graph stays recompiled).
+// Vibration devices (the SDK's vibration node graph stays recompiled; what it sends is played by runtime/hle/rumble.c).
+// A handle: u8 npad style (3: Pro Controller), u8 npad id, u8 device (0 left, 1 right), u8 0.
 HLE_FUNC("_ZN2nn3hid25InitializeVibrationDeviceERKNS0_21VibrationDeviceHandleE", hid_init_vibration) { (void)c; }
 HLE_FUNC("_ZN2nn3hid25GetVibrationDeviceHandlesEPNS0_21VibrationDeviceHandleEiRKjNS_4util10BitFlagSetILi32ENS0_12NpadStyleTagEEE", hid_vibration_handles) {
     uint32_t *out = (uint32_t *)(uintptr_t)c->x[0];
     int n = (int)c->x[1] < 2 ? (int)c->x[1] : 2;
     uint32_t id = *(uint32_t *)(uintptr_t)c->x[2];
-    for (int i = 0; i < n; i++) out[i] = (id & 0xFF) << 8 | (uint32_t)i | 0x03000000u;  // type, player, position
+    for (int i = 0; i < n; i++) out[i] = 3u | (id & 0xFF) << 8 | (uint32_t)i << 16;
     c->x[0] = (uint64_t)n;
 }
 HLE_FUNC("_ZN2nn3hid22GetVibrationDeviceInfoEPNS0_19VibrationDeviceInfoERKNS0_21VibrationDeviceHandleE", hid_vibration_info) {
     uint32_t *info = (uint32_t *)(uintptr_t)c->x[0];
     uint32_t h = *(uint32_t *)(uintptr_t)c->x[1];
     info[0] = 1;        // VibrationDeviceType_LinearResonantActuator
-    info[1] = h & 1;    // position: left / right
+    info[1] = 1 + ((h >> 16) & 1);  // VibrationDevicePosition: 1 left, 2 right
 }
 
 // Controller support (the system's "change grip / order" screen): on the Switch nn::hid::ShowControllerSupport launches

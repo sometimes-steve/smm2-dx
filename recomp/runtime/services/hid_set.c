@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "../hle.h"
+#include "../hle/rumble.h"
 #include "../ipc.h"
 #include "../settings.h"
 
@@ -24,6 +25,22 @@ static void applet_resource(Service *s, IpcReq *req, IpcResp *resp) {
     }
 }
 
+// SendVibrationValue: u32 handle, 4 floats, u64 applet resource user id
+static void send_vibration(IpcReq *req) {
+    if (req->data_size < 20) return;
+    float v[4];
+    memcpy(v, req->data + 4, sizeof v);
+    rumble_send(IN(uint32_t, 0), v);
+}
+
+// SendVibrationValues: an array of handles and one of values (4 floats each)
+static void send_vibrations(IpcReq *req) {
+    IpcBuf *h = in_buf(req, 0), *v = in_buf(req, 1);
+    if (!h || !v) return;
+    for (uint64_t i = 0; i < h->size / 4 && i < v->size / 16; i++)
+        rumble_send(((const uint32_t *)(uintptr_t)h->addr)[i], (const float *)(uintptr_t)v->addr + 4 * i);
+}
+
 SERVICE("hid", hid) {
     (void)s;
     switch (req->cmd) {
@@ -32,7 +49,9 @@ SERVICE("hid", hid) {
     case 101: OUT(uint32_t, 0) = 0x1F; resp_size(resp, 4); break;  // GetSupportedNpadStyleSet
     case 121: OUT(int64_t, 0) = 0; resp_size(resp, 8); break;      // GetNpadJoyHoldType
     case 129: OUT(int64_t, 0) = 0; resp_size(resp, 8); break;      // GetNpadHandheldActivationMode
-    case 201: case 202: case 203: case 206: case 207: case 208: case 209: break;  // vibration
+    case 201: send_vibration(req); break;
+    case 206: send_vibrations(req); break;
+    case 202: case 203: case 207: case 208: case 209: break;  // other vibration commands
     case 200: memset(resp->data, 0, 0x10); OUT(uint32_t, 0) = 1; resp_size(resp, 0x10); break;
     default: break;  // Activate*/Set*: accept
     }

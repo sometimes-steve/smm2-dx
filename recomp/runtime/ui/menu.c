@@ -2,6 +2,7 @@
 //
 // Threads: SDL events arrive on the main thread and are queued; the menu is laid out and drawn on the
 // render thread inside backend_present, after the game image, into the same drawable.
+#include "../hle/rumble.h"
 #include "ui/ig.h"
 #include "../game.h"
 #include <math.h>
@@ -1732,6 +1733,19 @@ static void tab_about(void) {  // (the Controls tab)
                    "controller is player 1's too.")) {
         settings_save();
         input_pads_reassign();
+    }
+    opt_section("Rumble");
+    if (opt_toggle("Enable Rumble", &g_settings.rumble, true,
+                   "Controllers vibrate when the game asks for it. Each player's own controller vibrates."))
+        settings_save();
+    if (opt_int("Rumble Strength", &g_settings.rumble_strength, 10, 100, 10, 100, "%d%%",
+                "How strongly controllers vibrate.", NULL))
+        settings_save();
+    if (opt_action("Test Rumble", "", "Vibrates player 1's controller (with none, the next player's) for half a second.", true)) {
+        int r = rumble_test();
+        if (!g_settings.rumble) menu_notice("Rumble is off.", 4);
+        else if (r == RUMBLE_TEST_NO_CONTROLLER) menu_notice("No controller is connected.", 4);
+        else if (r == RUMBLE_TEST_UNSUPPORTED) menu_notice("This controller does not support rumble.", 4);
     }
     opt_section("Stick Dead Zones");
     if (opt_int("Left Stick", &g_settings.deadzone_left, 0, DEADZONE_MAX, 1, 0, "%d%%",

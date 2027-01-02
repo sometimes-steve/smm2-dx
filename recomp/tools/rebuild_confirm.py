@@ -127,7 +127,7 @@ def main():
         lits = []
         diff = git("diff", "-U0", "--", "recomp/*.c", "recomp/*.h")
         for line in diff.splitlines():
-            if not re.match(r"^\+[^+]", line):
+            if not re.match(r"^\+[^+]", line) or re.match(r"^\+\s*#include\b", line):  # (a header's name is not program text)
                 continue
             code = re.sub(r"//.*$", "", line)  # (a comment is not in the binary)
             # string literals paired left to right; only plain ones (no format codes or escapes: the binary spells those differently)
