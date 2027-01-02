@@ -6,8 +6,7 @@
 
 - **Controller rumble (dx-19).** Controllers now vibrate when the game asks for it, each player's on their own. Settings > Controls has Enable
   Rumble (on by default), Rumble Strength (10% to 100%) and Test Rumble. Vibration stops while the menu is open or the window is in the
-  background. It is ordinary two-motor rumble, not HD Rumble. The game's requests arrive and the automated tests pass, but **it is not yet
-  confirmed on a real controller.**
+  background. It is ordinary two-motor rumble, not HD Rumble. Tried on a real controller.
 
   <img src="https://github.com/sometimes-steve/smm2-dx/blob/screenshots/controls-rumble.png?raw=true" alt="Settings, Controls: the Rumble section" width="640">
 

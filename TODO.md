@@ -1333,7 +1333,7 @@ An Endless Challenge mode where skipping courses is disabled.
 *Labels: menu-ui, controller, roadmap. Opened 2026-11-13. Done in 0.9.7 "Good Vibrations" (see `CHANGELOG.md`).*
 
 Controller vibration as the game asks for it, each player's on their own controller, with an off switch, a strength setting and a test button under
-Settings > Controls. Two-motor rumble only: HD Rumble is not reproduced. Not yet confirmed on a real controller.
+Settings > Controls. Two-motor rumble only: HD Rumble is not reproduced. Tried on a real controller.
 
 ### dx-23 Add a frame-time graph and copyable performance report
 
